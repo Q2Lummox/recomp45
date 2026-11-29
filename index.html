@@ -475,7 +475,7 @@ body.kb .tabs,body.kb .timer{visibility:hidden}
 <script type="module" src="fb.js"></script>
 <script>
 /* ================== PARÁMETROS DEL PLAN ================== */
-const APP_VERSION='1.31.4';
+const APP_VERSION='1.31.5';
 const START='2026-11-09';   /* lunes de la semana 1 */
 const BASE={peso:80,cintura:96,grasa:21,tdee:2850,bmr:1700};
 const TARGET={kcal:2400,p:175,c:265,f:70};
@@ -551,6 +551,21 @@ const FOODS={
   tortitas:{n:'Tortitas de arroz',k:387,p:8,c:81,f:3,u:[8,'tortita','tortitas']},
   kiwi:{n:'Kiwi',k:61,p:1.1,c:15,f:0.5,u:[75,'kiwi','kiwis']},
   mozzarella:{n:'Mozzarella light',k:165,p:20,c:2,f:9},
+  /* pastas y garbanzos */
+  fideos:{n:'Fideos (en seco)',k:355,p:12.5,c:72,f:1.5,def:60},
+  fideosfinos:{n:'Fideos finos para sopa (en seco)',k:355,p:12.5,c:72,f:1.5,def:40},
+  maravilla:{n:'Pasta maravilla para sopa (en seco)',k:355,p:12.5,c:72,f:1.5,def:40},
+  estrellitas:{n:'Estrellitas o letras para sopa (en seco)',k:355,p:12.5,c:72,f:1.5,def:40},
+  macarrones:{n:'Macarrones (en seco)',k:355,p:12.5,c:72,f:1.5,def:80},
+  espaguetis:{n:'Espaguetis (en seco)',k:355,p:12.5,c:72,f:1.5,def:80},
+  tallarines:{n:'Tallarines (en seco)',k:360,p:13,c:71,f:2,def:80},
+  fideua:{n:'Fideos de fideuá (en seco)',k:355,p:12.5,c:72,f:1.5,def:80},
+  lasana:{n:'Placas de lasaña (en seco)',k:355,p:12.5,c:72,f:1.5,def:60},
+  tortellini:{n:'Tortellini o raviolis rellenos (frescos)',k:290,p:11,c:45,f:7,def:125},
+  nyoquis:{n:'Ñoquis de patata',k:150,p:3.5,c:32,f:0.5,def:200},
+  pastafresca:{n:'Pasta fresca al huevo',k:280,p:11,c:52,f:3,def:125},
+  garbanzosseco:{n:'Garbanzos (en seco)',k:340,p:19.4,c:48,f:5.5,def:70},
+  cocido:{n:'Cocido madrileño (plato con carne y garbanzos)',k:150,p:10,c:12,f:7,def:400},
   /* caldos, sopas y cremas caseros (por 100 ml; 1 cuenco = 300 ml) */
   caldococido:{n:'Caldo de cocido casero (desgrasado)',k:15,p:1.5,c:0.8,f:0.6,ml:1,u:[300,'cuenco','cuencos']},
   caldococidograsa:{n:'Caldo de cocido casero (con su grasa)',k:30,p:1.5,c:1,f:2.2,ml:1,u:[300,'cuenco','cuencos']},

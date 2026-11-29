@@ -1,5 +1,8 @@
 # Novedades
 
+## v1.31.5 · 2026-11-29
+- Más pastas para buscar: fideos, fideos finos, maravilla, estrellitas o letras, macarrones, espaguetis, tallarines, fideuá, lasaña, tortellini, ñoquis y pasta fresca; y garbanzos en seco y cocido madrileño
+
 ## v1.31.4 · 2026-11-29
 - Caldos, sopas y cremas caseros para buscar: caldo de cocido, de pollo, de verduras y de pescado, consomé, sopa de fideos, de cebolla, de ajo, caldo gallego, y cremas de calabacín, calabaza, verduras, puerros, zanahoria, brócoli, espárragos, champiñones, marisco, lentejas, guisantes, vichyssoise y salmorejo (1 cuenco = 300 ml)
 
