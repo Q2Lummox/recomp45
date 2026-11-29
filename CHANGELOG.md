@@ -1,5 +1,8 @@
 # Novedades
 
+## v1.31.1 · 2026-11-29
+- Ajustes › Gemini: al guardar la clave se ve claramente en verde el modelo que se va a usar, también al volver a abrir Ajustes
+
 ## v1.31.0 · 2026-11-29
 - Progreso › «🔎 Analizar progreso»: la IA compara tu primera semana con la actual (peso y medidas, fuerza en cada ejercicio, kilos movidos, alimentación, pasos y sueño) y tus fotos de la primera y la última revisión, y te hace un informe completo
 - El último informe queda guardado para volver a verlo

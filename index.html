@@ -244,6 +244,7 @@ a{color:var(--accent)}
 .menu-pick select,.dw-set{width:auto;min-width:120px;padding:6px 10px;font-family:var(--f-display);letter-spacing:.05em;text-transform:uppercase}
 .fixed-meal{min-width:0}.fixed-meal>*{min-width:0}.fixed-meal .swapbtn{margin-left:auto}
 .swap-chip{border-color:var(--accent);color:var(--accent)}
+.g-status{color:var(--muted)}.g-status.ok{color:var(--good);border:1px solid var(--good);border-radius:4px;padding:8px 10px}
 .rp-head{border-left:3px solid var(--accent);padding:2px 0 2px 12px}
 .rp-head b{font-family:var(--f-display);font-size:1.15rem;letter-spacing:.03em}
 .rp-head p{margin:6px 0 0}
@@ -474,7 +475,7 @@ body.kb .tabs,body.kb .timer{visibility:hidden}
 <script type="module" src="fb.js"></script>
 <script>
 /* ================== PARÁMETROS DEL PLAN ================== */
-const APP_VERSION='1.31.0';
+const APP_VERSION='1.31.1';
 const START='2026-11-09';   /* lunes de la semana 1 */
 const BASE={peso:80,cintura:96,grasa:21,tdee:2850,bmr:1700};
 const TARGET={kcal:2400,p:175,c:265,f:70};
@@ -2678,7 +2679,7 @@ function openSettings(msg){
     <div class="card"><h2>IA · Gemini</h2>
       <p class="small">La clave es gratuita. Créala en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con tu cuenta de Google y pégala aquí. Se guarda solo en este dispositivo.</p>
       <div class="field"><label for="g-key">Clave de API</label><input type="password" id="g-key" value="${esc(key)}" placeholder="AIza…" autocomplete="off"></div>
-      <p class="small muted" id="g-model">${model?'Modelo: '+esc(model):'Modelo: se elige solo al guardar'}</p>
+      <p class="small g-status ${key&&model?'ok':''}" id="g-model">${key&&model?'✓ Clave guardada · Modelo: <b>'+esc(model)+'</b>':key?'Clave guardada · el modelo se elegirá la primera vez que uses la IA':'Modelo: se elige solo al guardar'}</p>
       <div class="row"><button type="button" class="btn pri" id="g-save">Probar y guardar</button>${key?'<button type="button" class="btn" id="g-del">Borrar clave</button>':''}</div>
     </div>
     <div class="card"><h2>Cuenta</h2><p class="small">${u?'Conectado como <b>'+esc(u.email||u.displayName||'')+'</b>':'Sin sesión'}</p><button type="button" class="btn" id="logout">Cerrar sesión</button></div>
@@ -2689,8 +2690,8 @@ function openSettings(msg){
   $('#g-save').onclick=async()=>{
     const k=$('#g-key').value.trim();if(!k){$('#g-key').focus();return}
     $('#g-save').disabled=true;$('#g-model').textContent='Comprobando la clave…';
-    try{const m=await pickModel(k);lsSet(GKEY,k);lsSet(GMODEL,m);$('#g-model').textContent='Modelo: '+m;toast('Clave de Gemini guardada')}
-    catch(err){$('#g-model').textContent=err.message}
+    try{const m=await pickModel(k);lsSet(GKEY,k);lsSet(GMODEL,m);const g=$('#g-model');g.classList.add('ok');g.innerHTML='✓ Clave guardada · Modelo: <b>'+esc(m)+'</b>';g.scrollIntoView({block:'center',behavior:'smooth'});toast('Clave de Gemini guardada · '+m)}
+    catch(err){const g=$('#g-model');g.classList.remove('ok');g.textContent='✗ '+err.message}
     $('#g-save').disabled=false;
   };
   const del=$('#g-del');if(del)del.onclick=()=>{lsSet(GKEY,'');lsSet(GMODEL,'');closeSheet();toast('Clave borrada')};
