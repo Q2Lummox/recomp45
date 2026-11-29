@@ -475,7 +475,7 @@ body.kb .tabs,body.kb .timer{visibility:hidden}
 <script type="module" src="fb.js"></script>
 <script>
 /* ================== PARÁMETROS DEL PLAN ================== */
-const APP_VERSION='1.31.3';
+const APP_VERSION='1.31.4';
 const START='2026-11-09';   /* lunes de la semana 1 */
 const BASE={peso:80,cintura:96,grasa:21,tdee:2850,bmr:1700};
 const TARGET={kcal:2400,p:175,c:265,f:70};
@@ -551,6 +551,33 @@ const FOODS={
   tortitas:{n:'Tortitas de arroz',k:387,p:8,c:81,f:3,u:[8,'tortita','tortitas']},
   kiwi:{n:'Kiwi',k:61,p:1.1,c:15,f:0.5,u:[75,'kiwi','kiwis']},
   mozzarella:{n:'Mozzarella light',k:165,p:20,c:2,f:9},
+  /* caldos, sopas y cremas caseros (por 100 ml; 1 cuenco = 300 ml) */
+  caldococido:{n:'Caldo de cocido casero (desgrasado)',k:15,p:1.5,c:0.8,f:0.6,ml:1,u:[300,'cuenco','cuencos']},
+  caldococidograsa:{n:'Caldo de cocido casero (con su grasa)',k:30,p:1.5,c:1,f:2.2,ml:1,u:[300,'cuenco','cuencos']},
+  caldopollo:{n:'Caldo de pollo casero',k:12,p:1.4,c:0.5,f:0.5,ml:1,u:[300,'cuenco','cuencos']},
+  caldoverduras:{n:'Caldo de verduras casero',k:8,p:0.3,c:1.5,f:0.1,ml:1,u:[300,'cuenco','cuencos']},
+  caldopescado:{n:'Caldo de pescado casero',k:10,p:1.5,c:0.3,f:0.3,ml:1,u:[300,'cuenco','cuencos']},
+  consome:{n:'Consomé',k:10,p:1.5,c:0.5,f:0.2,ml:1,u:[300,'cuenco','cuencos']},
+  sopafideos:{n:'Sopa de fideos',k:45,p:2,c:7,f:1,ml:1,u:[300,'cuenco','cuencos']},
+  sopacebolla:{n:'Sopa de cebolla',k:45,p:1.5,c:6,f:1.8,ml:1,u:[300,'cuenco','cuencos']},
+  sopaajo:{n:'Sopa de ajo (con pan y huevo)',k:70,p:3,c:8,f:3,ml:1,u:[300,'cuenco','cuencos']},
+  sopapescado:{n:'Sopa de pescado o marisco',k:55,p:5,c:4,f:2,ml:1,u:[300,'cuenco','cuencos']},
+  caldogallego:{n:'Caldo gallego',k:55,p:3,c:6,f:2,ml:1,u:[300,'cuenco','cuencos']},
+  cremacalabacin:{n:'Crema de calabacín',k:40,p:1,c:6,f:1.5,ml:1,u:[300,'cuenco','cuencos']},
+  cremacalabacinq:{n:'Crema de calabacín con quesitos',k:55,p:2,c:5,f:3,ml:1,u:[300,'cuenco','cuencos']},
+  cremacalabaza:{n:'Crema de calabaza',k:45,p:1,c:7,f:1.5,ml:1,u:[300,'cuenco','cuencos']},
+  cremaverduras:{n:'Crema de verduras',k:40,p:1.2,c:6,f:1.3,ml:1,u:[300,'cuenco','cuencos']},
+  cremapuerros:{n:'Crema de puerros',k:45,p:1.2,c:7,f:1.5,ml:1,u:[300,'cuenco','cuencos']},
+  cremazanahoria:{n:'Crema de zanahoria',k:42,p:0.9,c:7,f:1.3,ml:1,u:[300,'cuenco','cuencos']},
+  cremabrocoli:{n:'Crema de brócoli',k:40,p:2,c:5,f:1.5,ml:1,u:[300,'cuenco','cuencos']},
+  cremaesparragos:{n:'Crema de espárragos',k:40,p:1.5,c:5,f:1.6,ml:1,u:[300,'cuenco','cuencos']},
+  cremachampi:{n:'Crema de champiñones (con leche)',k:55,p:1.8,c:5,f:3,ml:1,u:[300,'cuenco','cuencos']},
+  cremamarisco:{n:'Crema de marisco',k:70,p:3.5,c:6,f:3.5,ml:1,u:[300,'cuenco','cuencos']},
+  cremalentejas:{n:'Crema de lentejas',k:75,p:4.5,c:11,f:1.5,ml:1,u:[300,'cuenco','cuencos']},
+  cremaguisantes:{n:'Crema de guisantes',k:60,p:3.5,c:8,f:1.5,ml:1,u:[300,'cuenco','cuencos']},
+  vichyssoise:{n:'Vichyssoise (crema de puerro y patata con nata)',k:85,p:1.5,c:8,f:5,ml:1,u:[300,'cuenco','cuencos']},
+  salmorejo:{n:'Salmorejo',k:110,p:2,c:10,f:7,ml:1,u:[300,'cuenco','cuencos']},
+  cremanata:{n:'Crema de verduras con nata',k:75,p:1.3,c:6,f:5,ml:1,u:[300,'cuenco','cuencos']},
   /* alimentos comunes para buscar al cambiar lo que has comido (valores aproximados por 100 g o 100 ml) */
   higadocerdo:{n:'Hígado de cerdo',k:134,p:21.4,c:2.5,f:3.7,def:150},
   higadoternera:{n:'Hígado de ternera',k:135,p:20.4,c:3.9,f:3.6,def:150},

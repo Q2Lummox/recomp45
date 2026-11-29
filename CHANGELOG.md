@@ -1,5 +1,8 @@
 # Novedades
 
+## v1.31.4 · 2026-11-29
+- Caldos, sopas y cremas caseros para buscar: caldo de cocido, de pollo, de verduras y de pescado, consomé, sopa de fideos, de cebolla, de ajo, caldo gallego, y cremas de calabacín, calabaza, verduras, puerros, zanahoria, brócoli, espárragos, champiñones, marisco, lentejas, guisantes, vichyssoise y salmorejo (1 cuenco = 300 ml)
+
 ## v1.31.3 · 2026-11-29
 - IA: si la conexión con Gemini se corta, también reintenta y prueba otros modelos, y el aviso dice el motivo exacto
 
