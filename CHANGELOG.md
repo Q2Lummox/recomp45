@@ -1,5 +1,8 @@
 # Novedades
 
+## v1.31.3 · 2026-11-29
+- IA: si la conexión con Gemini se corta, también reintenta y prueba otros modelos, y el aviso dice el motivo exacto
+
 ## v1.31.2 · 2026-11-29
 - IA: si Gemini está saturado o sin cupo, la app reintenta y prueba sola con otros modelos de Gemini antes de darte error
 

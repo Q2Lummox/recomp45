@@ -475,7 +475,7 @@ body.kb .tabs,body.kb .timer{visibility:hidden}
 <script type="module" src="fb.js"></script>
 <script>
 /* ================== PARÁMETROS DEL PLAN ================== */
-const APP_VERSION='1.31.2';
+const APP_VERSION='1.31.3';
 const START='2026-11-09';   /* lunes de la semana 1 */
 const BASE={peso:80,cintura:96,grasa:21,tdee:2850,bmr:1700};
 const TARGET={kcal:2400,p:175,c:265,f:70};
@@ -2539,8 +2539,11 @@ async function gemini({system,contents,json=false,fast=false,timeout=75000}){
     if(think){if(/gemini-2\.5/.test(model))gc.thinkingConfig={thinkingBudget:0};else if(/gemini-[3-9]/.test(model))gc.thinkingConfig={thinkingLevel:'low'}}
     const b={contents,generationConfig:gc};if(system)b.systemInstruction={parts:[{text:system}]};return JSON.stringify(b)};
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),timeout);
-  const call=(think)=>fetch(GAPI+'models/'+model+':generateContent',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:mk(think)});
-  const busy=st=>st===429||st>=500;
+  /* un fallo de red (Safari: «Load failed») cuenta como saturado: Google a veces corta la respuesta sin cabeceras cuando va colapsado */
+  let netErr='';
+  const call=async(think)=>{try{return await fetch(GAPI+'models/'+model+':generateContent',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:mk(think)})}
+    catch(e){if(e.name==='AbortError')throw e;netErr=e.message||String(e);return{status:0,ok:false,json:async()=>({})}}};
+  const busy=st=>st===0||st===429||st>=500;
   let r;
   try{
     const one=async()=>{let x=await call(fast);if(x.status===400&&fast)x=await call(false);return x};   /* 400: el modelo no admite el ajuste de pensamiento */
@@ -2549,8 +2552,9 @@ async function gemini({system,contents,json=false,fast=false,timeout=75000}){
     if(busy(r.status)){await sleep(1500);r=await one()}
     /* sigue saturado: prueba con otros modelos de Gemini */
     if(busy(r.status)){const first=model;for(const alt of (await modelList(key)).filter(n=>n!==first).slice(0,3)){model=alt;r=await one();if(!busy(r.status))break;await sleep(800)}}
-  }catch(e){if(e.name==='AbortError')throw new Error('La IA está tardando demasiado. Prueba otra vez en un momento.');throw new Error('No he podido conectar con la IA. Revisa la conexión y prueba otra vez.')}
+  }catch(e){if(e.name==='AbortError')throw new Error('La IA está tardando demasiado. Prueba otra vez en un momento.');throw new Error('No he podido conectar con la IA ('+(e.message||e)+'). Prueba otra vez.')}
   finally{clearTimeout(tm)}
+  if(r.status===0)throw new Error(`No he podido conectar con Gemini, ni con el modelo principal ni con los de reserva (${netErr||'sin respuesta'}). Si el coach sí te contesta, es que Google va colapsado: prueba en unos minutos.`);
   if(!r.ok)throw await gErr(r);
   const j=await r.json(),cand=j.candidates&&j.candidates[0];
   const text=(cand&&cand.content&&cand.content.parts||[]).map(p=>p.text||'').join('').trim();

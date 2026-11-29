@@ -1,10 +1,17 @@
 {
- "version": "1.31.2",
+ "version": "1.31.3",
  "fecha": "2026-11-29",
  "notas": [
-  "IA: si Gemini está saturado o sin cupo, la app reintenta y prueba sola con otros modelos de Gemini antes de darte error"
+  "IA: si la conexión con Gemini se corta, también reintenta y prueba otros modelos, y el aviso dice el motivo exacto"
  ],
  "historial": [
+  {
+   "version": "1.31.3",
+   "fecha": "2026-11-29",
+   "notas": [
+    "IA: si la conexión con Gemini se corta, también reintenta y prueba otros modelos, y el aviso dice el motivo exacto"
+   ]
+  },
   {
    "version": "1.31.2",
    "fecha": "2026-11-29",
