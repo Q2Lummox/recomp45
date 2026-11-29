@@ -150,6 +150,19 @@ a{color:var(--accent)}
 .shop .toggle[aria-pressed=true] .t{text-decoration:line-through;color:var(--muted)}
 .wz-thumbs figcaption,.cmp figcaption{font-size:.75rem;color:var(--muted);text-transform:capitalize}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.gl{border:1px solid #23282e;background:#101215;border-radius:4px;padding:10px 12px;display:grid;gap:7px;min-width:0}
+.gl b.t{font-family:var(--f-display);font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:.95rem}
+.gl-st{font-family:var(--f-display);font-weight:600;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:3px;white-space:nowrap}
+.gl-st.good{background:var(--good-soft);color:var(--good)}.gl-st.warn{background:var(--warn-soft);color:var(--warn)}.gl-st.bad{background:var(--bad-soft);color:var(--bad)}.gl-st.info{background:var(--surface-2);color:var(--muted)}
+.gl-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gl-nums span{display:grid;font-family:var(--f-mono);font-size:.95rem}.gl-nums small{font-family:var(--f-body);font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.gl-nums span:nth-child(2){color:var(--ink);font-weight:600}.gl-nums span:nth-child(3){text-align:right}
+.gl-bar{position:relative;height:8px;border-radius:4px;background:#1c2026;overflow:visible}
+.gl-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--accent)}
+.gl-bar i.good{background:var(--good)}.gl-bar i.bad{background:var(--bad)}
+.gl-bar em{position:absolute;top:-3px;width:2px;height:14px;background:var(--ink);opacity:.7;transform:translateX(-1px)}
+.gl .row{gap:8px;flex-wrap:wrap}
+.gl-sum{display:flex;flex-wrap:wrap;gap:6px}
 .mcard{border:1px solid #23282e;background:#101215;border-radius:4px;padding:10px 12px;display:grid;gap:6px;min-width:0}
 .mcard b{font-family:var(--f-display);font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:.95rem}
 
@@ -475,7 +488,7 @@ body.kb .tabs,body.kb .timer{visibility:hidden}
 <script type="module" src="fb.js"></script>
 <script>
 /* ================== PARÁMETROS DEL PLAN ================== */
-const APP_VERSION='1.31.6';
+const APP_VERSION='1.32.0';
 const START='2026-11-09';   /* lunes de la semana 1 */
 const BASE={peso:80,cintura:96,grasa:21,tdee:2850,bmr:1700};
 const TARGET={kcal:2400,p:175,c:265,f:70};
@@ -2023,7 +2036,7 @@ function lastCheckin(before){const ks=Object.keys(S.checkins).filter(k=>!before|
 function checkinDue(){const t=todayISO(),l=lastCheckin();return !l||diffDays(l.d,t)>=6}
 function openWizard(){
   const date=todayISO(),prev=lastCheckin(date),cur=S.checkins[date]||{};
-  WZ={i:0,date,prev,data:{peso:cur.peso??getDay(date).weight??null,...Object.fromEntries(MEDIDAS.map(m=>[m.k,cur[m.k]??null])),pain:cur.pain??null,note:cur.note||''},fotos:{},thumbs:{...(Object.fromEntries(Object.entries(cur.fotos||{}).map(([k,v])=>[k,v.th])))}};
+  WZ={i:0,date,prev,data:{peso:cur.peso??getDay(date).weight??null,grasa:cur.grasa??null,musculo:cur.musculo??null,...Object.fromEntries(MEDIDAS.map(m=>[m.k,cur[m.k]??null])),pain:cur.pain??null,note:cur.note||''},fotos:{},thumbs:{...(Object.fromEntries(Object.entries(cur.fotos||{}).map(([k,v])=>[k,v.th])))}};
   drawWizard();
 }
 function wzNum(id){const v=$('#'+id);if(!v)return null;const n=numES(v.value,false);return n&&n>0?n:null}
@@ -2039,7 +2052,10 @@ function drawWizard(){
   }else if(step==='peso'){
     body=`<h3>Peso en ayunas</h3><p class="small muted">Nada más levantarte, después de ir al baño y antes de beber o comer.</p>
       <div class="wz-in"><input type="text" inputmode="decimal" autocomplete="off" id="wz-v" value="${WZ.data.peso??''}" placeholder="${WZ.prev&&WZ.prev.peso?fmt(WZ.prev.peso,1):'80,0'}"><span>kg</span></div>
-      <p class="small">${wzPrevTxt('peso','kg')}</p>`;
+      <p class="small">${wzPrevTxt('peso','kg')}</p>
+      <p class="small muted" style="margin-top:14px">Si tu báscula los da (opcional):</p>
+      <div class="grid2"><div class="field"><label for="wz-bf">Grasa corporal (%)</label><input type="text" inputmode="decimal" autocomplete="off" id="wz-bf" value="${WZ.data.grasa??''}" placeholder="${WZ.prev&&WZ.prev.grasa?fmt(WZ.prev.grasa,1):'–'}"></div>
+      <div class="field"><label for="wz-mm">Masa muscular (kg)</label><input type="text" inputmode="decimal" autocomplete="off" id="wz-mm" value="${WZ.data.musculo??''}" placeholder="${WZ.prev&&WZ.prev.musculo?fmt(WZ.prev.musculo,1):'–'}"></div></div>`;
   }else if(step.startsWith('m:')){
     const m=MEDIDAS.find(x=>'m:'+x.k===step);
     body=`<h3>${m.t}</h3><p class="small muted">${m.help}</p>
@@ -2060,7 +2076,7 @@ function drawWizard(){
     const row=(t,k,u,up)=>{const v=WZ.data[k],p=WZ.prev&&WZ.prev[k];if(v==null)return `<tr><td>${t}</td><td class="num muted">–</td><td></td></tr>`;
       const dd=p?v-p:null,good=dd==null?'':(up?dd>=0:dd<=0)?'good':'bad';
       return `<tr><td>${t}</td><td class="num">${fmt(v,1)} ${u}</td><td class="num d ${good}">${dd==null?'inicio':`${dd>0?'+':''}${fmt(dd,1)}`}</td></tr>`};
-    body=`<h3>Resumen</h3><div class="tbl-wrap"><table><tbody>${row('Peso','peso','kg',false)}${MEDIDAS.map(m=>row(m.t,m.k,'cm',m.up)).join('')}</tbody></table></div>
+    body=`<h3>Resumen</h3><div class="tbl-wrap"><table><tbody>${row('Peso','peso','kg',false)}${WZ.data.grasa!=null?row('Grasa','grasa','%',false):''}${WZ.data.musculo!=null?row('Músculo','musculo','kg',true):''}${MEDIDAS.map(m=>row(m.t,m.k,'cm',m.up)).join('')}</tbody></table></div>
       <div class="wz-thumbs">${VISTAS.map(v=>WZ.thumbs[v.k]?`<figure><img src="${WZ.thumbs[v.k]}" alt="Foto ${v.t}"><figcaption>${v.k}</figcaption></figure>`:'').join('')}</div>
       ${WZ.prev?`<p class="small muted">Comparado con la revisión del ${shortDate(WZ.prev.d)}.</p>`:''}`;
   }
@@ -2076,7 +2092,7 @@ function drawWizard(){
 }
 function wzCollect(skip){
   const step=WZ_STEPS[WZ.i];
-  if(step==='peso')WZ.data.peso=skip?null:wzNum('wz-v');
+  if(step==='peso'){WZ.data.peso=skip?null:wzNum('wz-v');WZ.data.grasa=skip?null:wzNum('wz-bf');WZ.data.musculo=skip?null:wzNum('wz-mm')}
   else if(step.startsWith('m:'))WZ.data[step.slice(2)]=skip?null:wzNum('wz-v');
   else if(step==='cierre'){WZ.data.pain=+$('#wz-pain').value;WZ.data.note=$('#wz-note').value.trim()}
 }
@@ -2102,7 +2118,7 @@ async function saveWizard(){
     fotos[v]={id,th:r.th};await sleep(150);
   }
   const ci={...old,at:new Date().toISOString(),fotos};
-  for(const k of ['peso',...MEDIDAS.map(m=>m.k),'pain'])if(WZ.data[k]!=null)ci[k]=WZ.data[k];else delete ci[k];
+  for(const k of ['peso','grasa','musculo',...MEDIDAS.map(m=>m.k),'pain'])if(WZ.data[k]!=null)ci[k]=WZ.data[k];else delete ci[k];
   ci.note=WZ.data.note||'';
   saveDoc('checkins',date,ci);
   if(WZ.data.peso)patchDay(date,o=>{o.weight=WZ.data.peso});
@@ -2147,7 +2163,7 @@ function progressData(){
     return{semana:o.w,fase:phase(o.w).n,entrenos_con_series:wos.filter(([,w])=>woSummary(w).n).length,entrenos_guardados:wos.filter(([,w])=>w.done).length,series:o.sets,kg_movidos:Math.round(o.vol),
       dias_comida_apuntada:o.n,kcal_media:o.n?Math.round(o.k):null,proteina_media_g:o.n?Math.round(o.p):null,grasa_media_g:o.n?Math.round(o.f):null,
       pasos_media:o.nst?Math.round(o.st):null,kcal_activas_media:o.nak?Math.round(o.ak):null,sueno_media_h:o.nsl?r(o.sl):null,en_curso:!!o.cur}});
-  return{hoy:todayISO(),inicio_plan:START,semana_actual:weekOf(todayISO()),objetivos:{kcal:TARGET.kcal,proteina_g:TARGET.p,hidratos_g:TARGET.c,grasa_g:TARGET.f,reloj:goals()},
+  return{hoy:todayISO(),inicio_plan:START,semana_actual:weekOf(todayISO()),objetivos:{cuerpo:goalCfg(),kcal:TARGET.kcal,proteina_g:TARGET.p,hidratos_g:TARGET.c,grasa_g:TARGET.f,reloj:goals()},
     punto_de_partida_estimado:BASE,revisiones:cks.map(([d,v])=>({fecha:d,...med(v),fotos:Object.keys(v.fotos||{})})),semanas:wk,fuerza};
 }
 async function analyzeProgress(){
@@ -2271,8 +2287,114 @@ function weeksCard(){
     <div class="wks">${rows.join('')}</div>
     <p class="small muted">RIR = repeticiones que te quedan en reserva al terminar la serie. Debajo de cada semana pasada verás tu peso y cintura del domingo y los kilos que moviste.</p></section>`;
 }
+/* ===== objetivo: inicio, ahora y meta de cada medida ===== */
+const PLAN_END=addDays(START,84);
+const dmy=s=>s.split('-').reverse().join('-');
+const BODY_GOAL={peso:75,grasa:17,cintura:90};
+const RFM=w=>64-20*175/w;   /* grasa relativa por la cintura (hombre, 175 cm) */
+function goalCfg(){return{...BODY_GOAL,...(AJ.objetivo||{})}}
+const prevOf=s=>s.length>=3?s[Math.max(1,s.length-3)].y:null;   /* hace unas 2 semanas (revisiones) */
+const avgOf=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+function bodyNow(){
+  const ws=weightSeries(),last=ws.length?ws[ws.length-1].d:null;
+  const win=(a,b)=>avgOf(ws.filter(p=>p.d>a&&p.d<=b).map(p=>p.y));
+  const w0=ws.length?(avgOf(ws.filter(p=>p.x<7).map(p=>p.y))??ws[0].y):BASE.peso;
+  const wNow=last?win(addDays(last,-7),last):null,wPrev=last?win(addDays(last,-14),addDays(last,-7)):null,wOld=last?win(addDays(last,-28),addDays(last,-21)):null;
+  const sc=measureSeries('grasa'),wsr=waistSeries(),c0=wsr.length?wsr[0].y:BASE.cintura;
+  let bf;
+  if(sc.length)bf={est:false,start:sc[0].y,now:sc[sc.length-1].y,prev:prevOf(sc),n:sc.length};
+  else{const f=w=>BASE.grasa+RFM(w)-RFM(c0);bf={est:true,start:BASE.grasa,now:wsr.length>1?f(wsr[wsr.length-1].y):null,prev:prevOf(wsr)!=null?f(prevOf(wsr)):null,n:wsr.length}}
+  return{ws,w0,wNow,wPrev,wOld,last,bf,wsr};
+}
+function goalRow(o){
+  /* o: {t,u,dec,start,now,prev,goal,mode:'down'|'up'|'keep',thr,exp,note,empty} */
+  const f2=v=>fmt(v,o.dec);
+  if(o.now==null)return `<div class="gl"><div class="row between"><b class="t">${o.t}</b><span class="gl-st info">Sin datos</span></div>
+    <div class="gl-nums"><span><small>Inicio</small>${o.start!=null?f2(o.start)+' '+o.u:'–'}</span><span><small>Ahora</small>–</span><span><small>Objetivo</small>${o.mode==='keep'?'Mantener':o.mode==='free'?'–':f2(o.goal)+' '+o.u}</span></div>
+    <p class="small muted" style="margin:0">${o.empty||'Aún no hay medidas para comparar.'}</p></div>`;
+  const sg=o.mode==='down'?-1:1,d=o.now-o.start,rec=o.prev!=null?(o.now-o.prev)*sg:null;
+  let frac,st,txt=[];
+  if(o.mode==='free'){frac=null;st=['info','Seguimiento'];txt.push(`${d>0?'+':''}${f2(d)} ${o.u} desde el inicio.`)}
+  else if(o.mode==='keep'){
+    frac=null;
+    if(d*sg>=-o.thr)st=rec!=null&&rec<-o.thr?['warn','Bajando']:['good',d*sg>o.thr?'Subiendo':'Mantienes'];else st=['bad','Retrocediendo'];
+    txt.push(d*sg>=-o.thr?`${d>0?'+':''}${f2(d)} ${o.u} desde el inicio. El objetivo es no bajar de ${f2(o.start)} ${o.u}.`:`Has perdido ${f2(Math.abs(d))} ${o.u} desde el inicio.`);
+  }else{
+    const tot=o.goal-o.start;frac=tot?d/tot:0;
+    const rem=(o.goal-o.now)*sg;
+    if(rem<=0)st=['good','¡Conseguido!'];
+    else if(rec!=null)st=rec>o.thr?['good','Avanzando']:rec<-o.thr?['bad','Retrocediendo']:['warn','Estable'];
+    else st=frac>0.02?['good','Avanzando']:frac<-0.02?['bad','Retrocediendo']:['info','Empezando'];
+    if(rem>0)txt.push(frac>=0?`${fmt(Math.round(frac*100))} % del camino · te faltan ${f2(rem)} ${o.u}.`:`Vas ${f2(Math.abs(d))} ${o.u} en contra desde el inicio.`);
+    else txt.push(`Objetivo alcanzado: ${f2(Math.abs(d))} ${o.u} desde el inicio.`);
+    if(o.exp!=null&&rem>0){const ah=(o.exp-o.now)*sg;txt.push(Math.abs(ah)<o.thr?`Vas justo al ritmo del plan.`:`Hoy tocaría ${f2(o.exp)} ${o.u}: vas ${f2(Math.abs(ah))} ${ah>0?'por delante':'por detrás'}.`)}
+  }
+  if(rec!=null)txt.push(`${o.rl||'Reciente'}: ${o.now-o.prev>0?'+':''}${f2(o.now-o.prev)} ${o.u}.`);
+  if(o.note)txt.push(o.note);
+  const w=frac==null?null:Math.max(0,Math.min(1,frac)),cls=st[0]==='bad'?'bad':st[0]==='good'?'good':'';
+  const expF=o.exp!=null&&o.goal!==o.start?Math.max(0,Math.min(1,(o.exp-o.start)/(o.goal-o.start))):null;
+  return `<div class="gl"><div class="row between"><b class="t">${o.t}</b><span class="gl-st ${st[0]}">${st[1]}</span></div>
+    <div class="gl-nums"><span><small>Inicio</small>${f2(o.start)} ${o.u}</span><span><small>Ahora</small>${f2(o.now)} ${o.u}</span><span><small>Objetivo</small>${o.mode==='free'?'–':(o.mode==='keep'?'≥ '+f2(o.start):f2(o.goal))+' '+o.u}</span></div>
+    ${w!=null?`<div class="gl-bar" aria-hidden="true"><i class="${cls}" style="width:${(frac<0?1:w)*100}%;${frac<0?'opacity:.35':''}"></i>${expF!=null?`<em style="left:${expF*100}%"></em>`:''}</div>`:''}
+    <p class="small muted" style="margin:0">${txt.join(' ')}</p></div>`;
+}
+function strengthTrend(){
+  const by=strengthData(),e=s=>Math.max(...s.sets.filter(x=>x.kg>0).map(x=>x.kg*(1+x.r/30)),0);
+  const tot=[],rec=[];
+  for(const L of Object.values(by)){const l=L.filter(s=>e(s)>0);if(l.length<2)continue;const a=e(l[0]),b=e(l[l.length-1]),c=e(l[l.length-2]);tot.push(b/a-1);if(l.length>2)rec.push(b/c-1)}
+  return tot.length?{n:tot.length,tot:avgOf(tot)*100,rec:rec.length?avgOf(rec)*100:null}:null;
+}
+function goalCard(){
+  const g=goalCfg(),B=bodyNow(),t=todayISO(),el=Math.max(0,Math.min(84,diffDays(START,t))),pf=el/84;
+  const exp=(a,b)=>a+(b-a)*pf,rows=[],sum={good:0,warn:0,bad:0};
+  /* peso */
+  let wNote='';
+  if(B.wNow!=null&&B.last){const base=B.wOld??B.wPrev,wk=B.wOld!=null?3:1;if(base!=null){const rate=(B.wNow-base)/wk,rem=B.wNow-g.peso;
+    if(rem>0&&rate<-0.05)wNote=`A este ritmo (${fmt(rate,2)} kg/semana) llegas hacia el ${dmy(addDays(t,Math.round(rem/-rate*7)))}.`;
+    else if(rem>0)wNote='Con el ritmo actual no te acercas al objetivo.'}}
+  rows.push({t:'Peso (media 7 días)',u:'kg',dec:1,start:B.w0,now:B.wNow,prev:B.wPrev,rl:'La última semana',goal:g.peso,mode:g.peso<B.w0?'down':'up',thr:.1,exp:exp(B.w0,g.peso),note:wNote,empty:'Pésate por la mañana en Hoy.'});
+  /* grasa */
+  rows.push({t:'Grasa corporal'+(B.bf.est?' (estimada)':''),u:'%',dec:1,start:B.bf.start,now:B.bf.now,prev:B.bf.prev,rl:'En las últimas revisiones',goal:g.grasa,mode:'down',thr:.2,exp:exp(B.bf.start,g.grasa),
+    note:B.bf.est?'Calculada con tu cintura.':'',empty:'Sale de la cintura: con dos revisiones del domingo ya se puede calcular.'});
+  /* masa magra o muscular */
+  const mm=measureSeries('musculo');
+  if(mm.length){const goal=g.musculo;rows.push({t:'Masa muscular (báscula)',u:'kg',dec:1,start:mm[0].y,now:mm[mm.length-1].y,prev:prevOf(mm),goal:goal??mm[0].y,mode:goal&&goal>mm[0].y?'up':'keep',thr:.3,rl:'En las últimas revisiones'})}
+  else{const lean=(w,bf)=>w!=null&&bf!=null?w*(1-bf/100):null;
+    rows.push({t:'Masa magra (estimada)',u:'kg',dec:1,start:lean(B.w0,B.bf.start),now:lean(B.wNow,B.bf.now),prev:lean(B.wPrev,B.bf.prev),rl:'Reciente',mode:'keep',thr:.4,note:'Músculo, huesos y agua: peso sin la grasa.',empty:'Sale del peso y la grasa estimada.'})}
+  /* cintura */
+  const ws=B.wsr;rows.push({t:'Cintura',u:'cm',dec:1,start:ws.length?ws[0].y:BASE.cintura,now:ws.length>1?ws[ws.length-1].y:null,prev:prevOf(ws),rl:'En las últimas revisiones',goal:g.cintura,mode:'down',thr:.3,exp:exp(ws.length?ws[0].y:BASE.cintura,g.cintura),empty:'Mídela en la revisión del domingo.'});
+  /* resto de medidas */
+  for(const m of MEDIDAS.filter(m=>m.k!=='waist')){const s=measureSeries(m.k),goal=g[m.k];
+    const free=!goal&&(m.k==='muslo'||m.k==='gluteo');   /* con la grasa también bajan: sin objetivo salvo que lo pongas */
+    rows.push({t:m.t,u:'cm',dec:1,start:s.length?s[0].y:null,now:s.length>1?s[s.length-1].y:null,prev:prevOf(s),rl:'En las últimas revisiones',goal:goal??(s.length?s[0].y:0),mode:free?'free':goal&&s.length&&goal!==s[0].y?(goal>s[0].y?'up':'down'):'keep',thr:.3,
+      note:free?'Sin objetivo: al perder grasa también puede bajar un poco. Puedes ponerle uno en «Cambiar objetivos».':'',empty:'Se mide en la revisión del domingo.'})}
+  /* fuerza */
+  const fz=strengthTrend();
+  const fzRow=fz?{t:`Fuerza media (${fz.n} ejercicios)`,u:'%',dec:0,start:100,now:100+fz.tot,prev:fz.rec==null?null:100+fz.tot-fz.rec,rl:'En el último entreno',mode:'keep',thr:1.5,note:'Mejor serie de cada ejercicio comparada con la primera vez.'}:{t:'Fuerza media',u:'%',dec:0,start:100,now:null,mode:'keep',empty:'Con dos entrenos del mismo ejercicio empieza a compararse.'};
+  rows.push(fzRow);
+  const html=rows.map(r=>{const h=goalRow(r),m=h.match(/gl-st (good|warn|bad)/);if(m)sum[m[1]]++;return h}).join('');
+  return `<section class="card"><div class="eyebrow">Tu objetivo</div><div class="row between"><h2 style="margin:0">De dónde vienes y a dónde vas</h2></div>
+    <p class="small muted">Plan del ${dmy(START)} al ${dmy(PLAN_END)} · semana ${Math.min(12,weekOf(t))} de 12. La raya blanca de cada barra marca dónde tocaría estar hoy.</p>
+    <div class="gl-sum">${sum.good?`<span class="gl-st good">${sum.good} a buen ritmo</span>`:''}${sum.warn?`<span class="gl-st warn">${sum.warn} estable${sum.warn>1?'s':''}</span>`:''}${sum.bad?`<span class="gl-st bad">${sum.bad} retrocediendo</span>`:''}</div>
+    <div style="display:grid;gap:8px">${html}</div>
+    <p class="small muted">Si tu báscula da el % de grasa o la masa muscular, apúntalos en la revisión del domingo y se usarán en vez de la estimación.</p>
+    <button type="button" class="btn" data-act="goal-edit">Cambiar objetivos</button></section>`;
+}
+function openGoalEdit(){
+  const g=goalCfg(),o=AJ.objetivo||{},f=(id,l,v,ph,help)=>`<div class="field"><label for="go-${id}">${l}</label><input type="text" inputmode="decimal" id="go-${id}" value="${v!=null?String(v).replace('.',','):''}" placeholder="${ph}">${help?`<span class="small muted">${help}</span>`:''}</div>`;
+  openSheet('Plan','Mis objetivos',`<div class="card">
+    <div class="grid2">${f('peso','Peso (kg)',g.peso,'75')}${f('grasa','Grasa corporal (%)',g.grasa,'17')}${f('cintura','Cintura (cm)',g.cintura,'90')}${f('musculo','Masa muscular (kg)',o.musculo,'Mantener','Solo si tu báscula la mide')}</div>
+    <p class="small muted">Medidas que quieres mantener o subir. Déjalas vacías para «mantener».</p>
+    <div class="grid2">${MEDIDAS.filter(m=>m.k!=='waist').map(m=>f(m.k,m.t+' (cm)',o[m.k],'Mantener')).join('')}</div>
+    <p class="small muted">Lo que marca el plan para 12 semanas: 75 kg, 17 % de grasa y 90 cm de cintura, manteniendo la masa magra.</p>
+    <div class="row"><button type="button" class="btn pri" id="go-save">Guardar</button><button type="button" class="btn" id="go-reset">Volver a los del plan</button></div></div>`);
+  $('#go-save').onclick=()=>{const n={};for(const k of ['peso','grasa','cintura','musculo',...MEDIDAS.filter(m=>m.k!=='waist').map(m=>m.k)]){const el=$('#go-'+k),v=el?numES(el.value,false):null;if(v&&v>0)n[k]=v}
+    AJ.objetivo=n;window.FB.db.set(path('ajustes'),'objetivo',n);closeSheet();render();toast('Objetivos guardados')};
+  $('#go-reset').onclick=()=>{AJ.objetivo={};window.FB.db.set(path('ajustes'),'objetivo',{});closeSheet();render();toast('Objetivos del plan')};
+}
 function viewPlan(){
   return `<div class="plan" style="display:grid;gap:14px">
+  ${goalCard()}
   ${weeksCard()}
   <section class="card"><div class="eyebrow">1 · Diagnóstico</div><h2>Tus números</h2>
     <div class="tbl-wrap"><table><tbody>
@@ -2417,6 +2539,7 @@ $('#view').addEventListener('click',e=>{
   else if(a==='wo-open'){const w=clone(S.workouts[d]||{});delete w.done;delete w.doneAt;saveDoc('workouts',d,w);render()}
   else if(a==='cinta'){const w=clone(S.workouts[d]||{});w.session=w.session||sessionFor(d);w.cinta=!w.cinta;saveDoc('workouts',d,w);render()}
   else if(a==='wizard')openWizard();
+  else if(a==='goal-edit')openGoalEdit();
   else if(a==='pview'){photoView=b.dataset.v;render()}
   else if(a==='pfull')openPhoto(b.dataset.id,b.dataset.t);
 });

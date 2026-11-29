@@ -1,5 +1,10 @@
 # Novedades
 
+## v1.32.0 · 2026-11-29
+- Plan: nueva tarjeta «Tu objetivo» con inicio, ahora y objetivo de peso, grasa, masa magra, cintura, resto de medidas y fuerza; barra de progreso, dónde tocaría estar hoy y si avanzas, estás estable o retrocedes
+- Objetivos editables (por defecto los del plan: 75 kg, 17 % de grasa y 90 cm de cintura)
+- Revisión del domingo: % de grasa y masa muscular opcionales si tu báscula los da
+
 ## v1.31.6 · 2026-11-29
 - Quitadas las pastas, el cocido y la sopa de fideos añadidos antes; queda solo «Fideos (en crudo)» para echar la cantidad que quieras a la sopa
 
