@@ -1,5 +1,8 @@
 # Novedades
 
+## v1.31.6 · 2026-11-29
+- Quitadas las pastas, el cocido y la sopa de fideos añadidos antes; queda solo «Fideos (en crudo)» para echar la cantidad que quieras a la sopa
+
 ## v1.31.5 · 2026-11-29
 - Más pastas para buscar: fideos, fideos finos, maravilla, estrellitas o letras, macarrones, espaguetis, tallarines, fideuá, lasaña, tortellini, ñoquis y pasta fresca; y garbanzos en seco y cocido madrileño
 

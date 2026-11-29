@@ -1,10 +1,17 @@
 {
- "version": "1.31.5",
+ "version": "1.31.6",
  "fecha": "2026-11-29",
  "notas": [
-  "Más pastas para buscar: fideos, fideos finos, maravilla, estrellitas o letras, macarrones, espaguetis, tallarines, fideuá, lasaña, tortellini, ñoquis y pasta fresca; y garbanzos en seco y cocido madrileño"
+  "Quitadas las pastas, el cocido y la sopa de fideos añadidos antes; queda solo «Fideos (en crudo)» para echar la cantidad que quieras a la sopa"
  ],
  "historial": [
+  {
+   "version": "1.31.6",
+   "fecha": "2026-11-29",
+   "notas": [
+    "Quitadas las pastas, el cocido y la sopa de fideos añadidos antes; queda solo «Fideos (en crudo)» para echar la cantidad que quieras a la sopa"
+   ]
+  },
   {
    "version": "1.31.5",
    "fecha": "2026-11-29",
