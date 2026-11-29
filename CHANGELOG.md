@@ -1,5 +1,9 @@
 # Novedades
 
+## v1.31.0 · 2026-11-29
+- Progreso › «🔎 Analizar progreso»: la IA compara tu primera semana con la actual (peso y medidas, fuerza en cada ejercicio, kilos movidos, alimentación, pasos y sueño) y tus fotos de la primera y la última revisión, y te hace un informe completo
+- El último informe queda guardado para volver a verlo
+
 ## v1.30.1 · 2026-11-27
 - Nuevos alimentos: patata hervida o cocida, patata asada y puré de patata
 

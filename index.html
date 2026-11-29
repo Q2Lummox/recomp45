@@ -244,6 +244,12 @@ a{color:var(--accent)}
 .menu-pick select,.dw-set{width:auto;min-width:120px;padding:6px 10px;font-family:var(--f-display);letter-spacing:.05em;text-transform:uppercase}
 .fixed-meal{min-width:0}.fixed-meal>*{min-width:0}.fixed-meal .swapbtn{margin-left:auto}
 .swap-chip{border-color:var(--accent);color:var(--accent)}
+.rp-head{border-left:3px solid var(--accent);padding:2px 0 2px 12px}
+.rp-head b{font-family:var(--f-display);font-size:1.15rem;letter-spacing:.03em}
+.rp-head p{margin:6px 0 0}
+.rp-sec h3{margin:6px 0 4px;font-size:1rem}
+.rp-sec ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.rp-sec p{margin:4px 0}
 .ex-btns{display:grid;gap:6px;justify-items:end}
 .swapbtn{border:1px solid #2a3037;background:#101215;color:var(--muted);border-radius:4px;padding:5px 9px;font-size:.78rem;font-family:var(--f-display);letter-spacing:.05em;text-transform:uppercase}
 .swap-note{color:var(--accent);margin:0}
@@ -468,7 +474,7 @@ body.kb .tabs,body.kb .timer{visibility:hidden}
 <script type="module" src="fb.js"></script>
 <script>
 /* ================== PARÁMETROS DEL PLAN ================== */
-const APP_VERSION='1.30.1';
+const APP_VERSION='1.31.0';
 const START='2026-11-09';   /* lunes de la semana 1 */
 const BASE={peso:80,cintura:96,grasa:21,tdee:2850,bmr:1700};
 const TARGET={kcal:2400,p:175,c:265,f:70};
@@ -2098,6 +2104,79 @@ function photoCompare(){
 }
 
 function last7(){return [...Array(7)].map((_,i)=>addDays(todayISO(),-i))}
+/* ===== informe de progreso con IA (v1.31.0) =====
+   Junta todo desde la semana 1 hasta hoy y las fotos de la primera y la última revisión, y pide a Gemini un informe.
+   El último informe se guarda en users/<uid>/ajustes/informe para volver a verlo. */
+function progressData(){
+  const r=x=>Math.round(x*10)/10,ws=weeklyStats().filter(o=>o.w>=1);
+  const cks=Object.entries(S.checkins||{}).filter(([d,v])=>v&&d>=addDays(START,-7)).sort(([a],[b])=>a<b?-1:1);
+  const med=v=>{const o={};if(+v.peso)o.peso_kg=+v.peso;for(const m of MEDIDAS)if(+v[m.k])o[m.t.toLowerCase()+'_cm']=+v[m.k];if(v.pain!=null)o.dolor_codo=+v.pain;return o};
+  const by=strengthData(),fuerza=[];
+  for(const [id,log] of Object.entries(by)){const e=ALL_EX.find(x=>x.id===id);if(!e||!log.length)continue;
+    const best=l=>{const kg=Math.max(...l.sets.map(x=>x.kg));const reps=Math.max(...l.sets.filter(x=>x.kg===kg).map(x=>x.r));return{fecha:l.d,kg,reps,series:l.sets.length,total_kg:Math.round(l.sets.reduce((a,x)=>a+x.kg*x.r,0))}};
+    fuerza.push({ejercicio:e.n,sesiones:log.length,primera:best(log[0]),ultima:best(log[log.length-1]),codo:!!e.e})}
+  const wk=ws.map(o=>{const a=addDays(START,(o.w-1)*7),b=addDays(a,6),wos=Object.entries(S.workouts||{}).filter(([k])=>k>=a&&k<=b);
+    return{semana:o.w,fase:phase(o.w).n,entrenos_con_series:wos.filter(([,w])=>woSummary(w).n).length,entrenos_guardados:wos.filter(([,w])=>w.done).length,series:o.sets,kg_movidos:Math.round(o.vol),
+      dias_comida_apuntada:o.n,kcal_media:o.n?Math.round(o.k):null,proteina_media_g:o.n?Math.round(o.p):null,grasa_media_g:o.n?Math.round(o.f):null,
+      pasos_media:o.nst?Math.round(o.st):null,kcal_activas_media:o.nak?Math.round(o.ak):null,sueno_media_h:o.nsl?r(o.sl):null,en_curso:!!o.cur}});
+  return{hoy:todayISO(),inicio_plan:START,semana_actual:weekOf(todayISO()),objetivos:{kcal:TARGET.kcal,proteina_g:TARGET.p,hidratos_g:TARGET.c,grasa_g:TARGET.f,reloj:goals()},
+    punto_de_partida_estimado:BASE,revisiones:cks.map(([d,v])=>({fecha:d,...med(v),fotos:Object.keys(v.fotos||{})})),semanas:wk,fuerza};
+}
+async function analyzeProgress(){
+  if(!aiReady())return;
+  openSheet('Progreso','Analizando tu progreso',`<p class="small" style="color:var(--accent)">⏳ Juntando tus datos y tus fotos… <span class="num" id="ap-secs">0 s</span></p><p class="small muted">Puede tardar hasta un minuto: la IA está mirando las fotos.</p>`);
+  const t0=Date.now(),secs=setInterval(()=>{const el=$('#ap-secs');if(el)el.textContent=Math.round((Date.now()-t0)/1000)+' s';else clearInterval(secs)},1000);
+  try{
+    const data=progressData(),withF=Object.entries(S.checkins||{}).filter(([,v])=>v&&v.fotos&&Object.keys(v.fotos).length).sort(([a],[b])=>a<b?-1:1);
+    const parts=[];let fotosInfo='No hay fotos suficientes para comparar (hacen falta dos revisiones con fotos).';
+    if(withF.length>=2){
+      const [d1,c1]=withF[0],[d2,c2]=withF[withF.length-1],vs=VISTAS.map(v=>v.k).filter(k=>c1.fotos[k]&&c2.fotos[k]);
+      for(const k of vs)for(const [d,c,lab] of [[d1,c1,'PRIMERA'],[d2,c2,'ÚLTIMA']]){
+        const f=await window.FB.db.get(path('fotos'),c.fotos[k].id);const m=f&&f.d&&f.d.match(/^data:(image\/\w+);base64,(.+)$/);
+        if(m){parts.push({text:`Foto ${lab} · ${k} · ${d}`});parts.push({inline_data:{mime_type:m[1],data:m[2]}})}}
+      fotosInfo=parts.length?`Fotos: primera revisión ${d1} y última ${d2} (${vs.join(', ')}). Van a continuación, cada una precedida de su etiqueta.`:fotosInfo;
+    }
+    const prompt=`Eres su entrenador personal y nutricionista deportivo. Haz un INFORME DE PROGRESO comparando SIEMPRE el principio (semana 1 o primera revisión) con lo último disponible.
+Cliente: hombre de 45 años, 175 cm, recomposición corporal (perder grasa manteniendo o ganando músculo). Epicondilitis en ambos codos. Con varios ejercicios de pierna seguidos suda mucho y se marea; tolera mejor el tren superior. Prefiere hacer menos y encontrarse bien. Entrena por la mañana.
+Datos (JSON; las semanas «en_curso» están a medias, tenlo en cuenta): ${JSON.stringify(data)}
+${fotosInfo}
+Instrucciones:
+- Español de España, cercano y directo, sin tecnicismos innecesarios. Números concretos (de X a Y).
+- Fuerza: compara la primera y la última sesión de cada ejercicio (peso, repeticiones, kilos totales). Destaca los que más han subido y los estancados. Ojo con los del codo.
+- Alimentación: medias de kcal, proteína y grasa frente al objetivo; constancia (días apuntados).
+- Cuerpo: peso y medidas de la primera a la última revisión. Recuerda que el peso de un día varía por agua.
+- Actividad y descanso: pasos, calorías activas y sueño.
+- Fotos: compara primera y última de cada vista. Describe solo lo que se ve (definición, cintura, abdomen más o menos hinchado, hombros, brazos, espalda, postura). Sé prudente: la luz, la postura, la hora y la distancia cambian mucho una foto; dilo si las fotos no son comparables. No inventes cambios. Si no hay dos revisiones con fotos, dilo y no comentes fotos.
+- Si hay pocos datos (pocas semanas), dilo y no saques conclusiones fuertes.
+- Nada de diagnósticos médicos.
+Responde SOLO JSON con esta forma: {"titular":"una frase","resumen":"3-5 frases","cuerpo":["..."],"fuerza":["..."],"alimentacion":["..."],"actividad":["..."],"fotos":{"hay":true,"frente":"...","perfil":"...","espalda":"...","general":"..."},"progresos":["..."],"a_mejorar":["..."],"siguientes_pasos":["..."]}`;
+    const res=await gemini({contents:[{role:'user',parts:[{text:prompt},...parts]}],json:true,timeout:150000});
+    clearInterval(secs);
+    const rep=Array.isArray(res)?res[0]:res;if(!rep||!rep.resumen)throw new Error('La IA no ha devuelto el informe. Prueba otra vez.');
+    AJ.informe={at:new Date().toISOString(),semana:data.semana_actual,r:rep};window.FB.db.set(path('ajustes'),'informe',AJ.informe);
+    showReport(AJ.informe);render();
+  }catch(err){clearInterval(secs);$('#sheet-body').innerHTML=`<p class="small" style="color:var(--bad)">${esc(err.message||'No he podido hacer el informe.')}</p><button type="button" class="btn" data-ap="retry">Probar otra vez</button>`;
+    $('#sheet-body').onclick=e=>{if(e.target.closest('[data-ap=retry]'))analyzeProgress()}}
+}
+function showReport(inf){
+  const r=inf.r||{},L=(t,a,ic)=>Array.isArray(a)&&a.length?`<div class="rp-sec"><h3>${ic} ${t}</h3><ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
+  const f=r.fotos||{};
+  openSheet('Informe de progreso',`Semana ${inf.semana||''} · ${shortDate(inf.at.slice(0,10))}`,`
+    <div class="rp-head"><b>${esc(r.titular||'Tu progreso')}</b><p>${esc(r.resumen||'')}</p></div>
+    ${L('Lo que has mejorado',r.progresos,'✅')}${L('Lo que hay que mejorar',r.a_mejorar,'⚠️')}
+    ${L('Cuerpo y medidas',r.cuerpo,'📏')}${L('Fuerza',r.fuerza,'🏋️')}${L('Alimentación',r.alimentacion,'🍽️')}${L('Actividad y descanso',r.actividad,'👣')}
+    ${f.hay?`<div class="rp-sec"><h3>📸 Fotos: primera y última</h3>${[['De frente',f.frente],['De perfil',f.perfil],['De espalda',f.espalda]].filter(([,t])=>t).map(([k,t])=>`<p><b>${k}:</b> ${esc(t)}</p>`).join('')}${f.general?`<p>${esc(f.general)}</p>`:''}</div>`:''}
+    ${L('Siguientes pasos',r.siguientes_pasos,'➡️')}
+    <p class="small muted">Informe hecho por la IA con tus datos y tus fotos. Úsalo como orientación: lo que manda es la tendencia de varias semanas.</p>
+    <button type="button" class="btn" data-ap="again">🔎 Volver a analizar con los datos de hoy</button>`);
+  $('#sheet-body').onclick=e=>{if(e.target.closest('[data-ap=again]'))analyzeProgress()};
+}
+function reportCard(){
+  const inf=AJ.informe;
+  return `<section class="card"><div class="row between"><div><div class="eyebrow">Con IA</div><h2 style="margin:0">Informe de progreso</h2></div><button type="button" class="btn pri" data-act="analyze">🔎 Analizar progreso</button></div>
+    <p class="small muted" style="margin:0">Compara tu primera semana con la actual: peso y medidas, fuerza en cada ejercicio, alimentación, pasos, sueño y tus fotos de la primera y la última revisión.</p>
+    ${inf&&inf.r?`<button type="button" class="btn sm" data-act="report" style="justify-self:start">Ver el último informe (${shortDate(inf.at.slice(0,10))})</button>`:''}</section>`;
+}
 function viewProgreso(){
   const ws=weightSeries(),wa=weeklyAvgs(ws),cw=weekOf(todayISO()),wsr=waistSeries();
   const thisW=wa.find(w=>w.w===cw),prevW=wa.find(w=>w.w===cw-1),lastWaist=wsr[wsr.length-1],firstWaist=wsr[0],recent=last7();
@@ -2111,6 +2190,7 @@ function viewProgreso(){
     <div class="row between"><div><div class="eyebrow">Revisión semanal · domingo</div><div class="big-title">${due?(sunday?'Hoy toca revisión':'Revisión pendiente'):'Revisión hecha'}</div></div>
     <button type="button" class="btn ${due?'pri':''}" data-act="wizard">${S.checkins[todayISO()]?'Editar':'Empezar'}</button></div>
     <p class="small muted">${lc?`Última: ${longDate(lc.d)}. `:''}Peso en ayunas, cinco medidas y tres fotos. Unos 5 minutos.</p></section>
+  ${reportCard()}
   <section class="advice ${ad.k}"><b>${ad.t}</b><span class="small">${ad.d}</span></section>
   <section class="kpis">
     <div class="kpi"><span class="eyebrow">Peso medio semana</span><span class="v">${thisW?fmt(thisW.avg,1):'–'}<small> kg</small></span><span class="d ${delta!=null?(delta<=0?'good':'bad'):''}">${delta!=null?`${delta>0?'+':''}${fmt(delta,2)} vs semana anterior`:'Pésate en ayunas en Hoy'}</span></div>
@@ -2299,6 +2379,8 @@ $('#view').addEventListener('click',e=>{
   else if(a==='rest'){askNotif();startTimer(+b.dataset.sec,b.dataset.name);playRestAudio()}
   else if(a==='fz-mode'){const p=lsGet(FZK,{});p.mode=b.dataset.mode;lsSet(FZK,p);render()}
   else if(a==='swap')openSwap(d,b.dataset.orig);
+  else if(a==='analyze')analyzeProgress();
+  else if(a==='report'){if(AJ.informe)showReport(AJ.informe)}
   else if(a==='wo-save'){const w=clone(S.workouts[d]||{});w.session=w.session||sessionFor(d);const sm=woSummary(w);
     if(!sm.n){toast('No hay ninguna serie apuntada todavía','err');return}
     w.done=true;w.doneAt=new Date().toISOString();saveDoc('workouts',d,w);if(typeof stopTimer==='function'&&T)stopTimer();

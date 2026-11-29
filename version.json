@@ -1,10 +1,19 @@
 {
- "version": "1.30.1",
- "fecha": "2026-11-27",
+ "version": "1.31.0",
+ "fecha": "2026-11-29",
  "notas": [
-  "Nuevos alimentos: patata hervida o cocida, patata asada y puré de patata"
+  "Progreso › «🔎 Analizar progreso»: la IA compara tu primera semana con la actual (peso y medidas, fuerza en cada ejercicio, kilos movidos, alimentación, pasos y sueño) y tus fotos de la primera y la última revisión, y te hace un informe completo",
+  "El último informe queda guardado para volver a verlo"
  ],
  "historial": [
+  {
+   "version": "1.31.0",
+   "fecha": "2026-11-29",
+   "notas": [
+    "Progreso › «🔎 Analizar progreso»: la IA compara tu primera semana con la actual (peso y medidas, fuerza en cada ejercicio, kilos movidos, alimentación, pasos y sueño) y tus fotos de la primera y la última revisión, y te hace un informe completo",
+    "El último informe queda guardado para volver a verlo"
+   ]
+  },
   {
    "version": "1.30.1",
    "fecha": "2026-11-27",
