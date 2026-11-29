@@ -1,10 +1,17 @@
 {
- "version": "1.31.1",
+ "version": "1.31.2",
  "fecha": "2026-11-29",
  "notas": [
-  "Ajustes › Gemini: al guardar la clave se ve claramente en verde el modelo que se va a usar, también al volver a abrir Ajustes"
+  "IA: si Gemini está saturado o sin cupo, la app reintenta y prueba sola con otros modelos de Gemini antes de darte error"
  ],
  "historial": [
+  {
+   "version": "1.31.2",
+   "fecha": "2026-11-29",
+   "notas": [
+    "IA: si Gemini está saturado o sin cupo, la app reintenta y prueba sola con otros modelos de Gemini antes de darte error"
+   ]
+  },
   {
    "version": "1.31.1",
    "fecha": "2026-11-29",

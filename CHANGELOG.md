@@ -1,5 +1,8 @@
 # Novedades
 
+## v1.31.2 · 2026-11-29
+- IA: si Gemini está saturado o sin cupo, la app reintenta y prueba sola con otros modelos de Gemini antes de darte error
+
 ## v1.31.1 · 2026-11-29
 - Ajustes › Gemini: al guardar la clave se ve claramente en verde el modelo que se va a usar, también al volver a abrir Ajustes
 

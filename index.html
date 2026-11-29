@@ -475,7 +475,7 @@ body.kb .tabs,body.kb .timer{visibility:hidden}
 <script type="module" src="fb.js"></script>
 <script>
 /* ================== PARÁMETROS DEL PLAN ================== */
-const APP_VERSION='1.31.1';
+const APP_VERSION='1.31.2';
 const START='2026-11-09';   /* lunes de la semana 1 */
 const BASE={peso:80,cintura:96,grasa:21,tdee:2850,bmr:1700};
 const TARGET={kcal:2400,p:175,c:265,f:70};
@@ -2133,8 +2133,9 @@ async function analyzeProgress(){
     if(withF.length>=2){
       const [d1,c1]=withF[0],[d2,c2]=withF[withF.length-1],vs=VISTAS.map(v=>v.k).filter(k=>c1.fotos[k]&&c2.fotos[k]);
       for(const k of vs)for(const [d,c,lab] of [[d1,c1,'PRIMERA'],[d2,c2,'ÚLTIMA']]){
-        const f=await window.FB.db.get(path('fotos'),c.fotos[k].id);const m=f&&f.d&&f.d.match(/^data:(image\/\w+);base64,(.+)$/);
-        if(m){parts.push({text:`Foto ${lab} · ${k} · ${d}`});parts.push({inline_data:{mime_type:m[1],data:m[2]}})}}
+        const f=await window.FB.db.get(path('fotos'),c.fotos[k].id);if(!f||!f.d)continue;
+        let img;try{img=await blobToB64(await (await fetch(f.d)).blob(),1024)}catch(e){const m=f.d.match(/^data:(image\/\w+);base64,(.+)$/);img=m&&{mime:m[1],data:m[2]}}   /* más ligeras para que Gemini no se atasque */
+        if(img){parts.push({text:`Foto ${lab} · ${k} · ${d}`});parts.push({inline_data:{mime_type:img.mime,data:img.data}})}}
       fotosInfo=parts.length?`Fotos: primera revisión ${d1} y última ${d2} (${vs.join(', ')}). Van a continuación, cada una precedida de su etiqueta.`:fotosInfo;
     }
     const prompt=`Eres su entrenador personal y nutricionista deportivo. Haz un INFORME DE PROGRESO comparando SIEMPRE el principio (semana 1 o primera revisión) con lo último disponible.
@@ -2494,6 +2495,18 @@ $('#menu').addEventListener('click',e=>{
 const GKEY='recomp45-gemini-key',GMODEL='recomp45-gemini-model',CHATK='recomp45-chat';
 const GAPI='https://generativelanguage.googleapis.com/v1beta/';
 function aiReady(){if(lsGet(GKEY,'')) return true;openSettings('Para usar la IA, pega primero tu clave gratuita de Gemini.');return false}
+/* modelos de reserva: si el elegido está saturado o sin cupo, se prueban otros (2.5 flash, 2.0 flash, flash-lite…) */
+const GMODELS='recomp45-gemini-models';
+async function modelList(key){
+  try{const c=JSON.parse(lsGet(GMODELS,'null')||'null');if(c&&c.at&&Date.now()-c.at<864e5&&c.list.length)return c.list}catch(e){}
+  const r=await fetch(GAPI+'models?pageSize=200',{headers:{'x-goog-api-key':key}});if(!r.ok)return [];
+  const j=await r.json(),ok=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''));
+  const v=n=>parseFloat((n.match(/gemini-(\d+(\.\d+)?)/)||[])[1]||0);
+  const good=ok.filter(n=>/^gemini-\d+(\.\d+)?-flash(-lite)?(-latest)?$/.test(n)||/^gemini-flash(-lite)?-latest$/.test(n));
+  const list=good.sort((a,b)=>(/lite/.test(a)-/lite/.test(b))||(v(b)-v(a)));
+  try{lsSet(GMODELS,JSON.stringify({at:Date.now(),list}))}catch(e){}
+  return list;
+}
 async function pickModel(key){
   const r=await fetch(GAPI+'models?pageSize=200',{headers:{'x-goog-api-key':key}});
   if(!r.ok)throw await gErr(r);
@@ -2508,8 +2521,8 @@ async function gErr(r){
   let msg='';try{const j=await r.json();msg=j.error&&j.error.message||''}catch(e){}
   if(r.status===400&&/API key/i.test(msg))return new Error('La clave de Gemini no es válida. Revísala en Ajustes.');
   if(r.status===403)return new Error('Esta clave no tiene permiso para usar Gemini.');
-  if(r.status===429)return new Error('Has llegado al límite gratuito de Gemini por ahora. Prueba dentro de un rato.');
-  if(r.status>=500)return new Error('Gemini está saturado. Prueba en un minuto.');
+  if(r.status===429)return new Error('Has llegado al límite gratuito de Gemini por ahora (he probado con varios modelos). Prueba dentro de un rato.');
+  if(r.status>=500)return new Error('Gemini está saturado ahora mismo (he probado con varios modelos). Prueba en unos minutos.'+(msg?' ['+msg.slice(0,80)+']':''));
   return new Error('Error de Gemini'+(msg?': '+msg:'')+'.');
 }
 async function blobToB64(blob,max=1280){
@@ -2527,11 +2540,15 @@ async function gemini({system,contents,json=false,fast=false,timeout=75000}){
     const b={contents,generationConfig:gc};if(system)b.systemInstruction={parts:[{text:system}]};return JSON.stringify(b)};
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),timeout);
   const call=(think)=>fetch(GAPI+'models/'+model+':generateContent',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:mk(think)});
+  const busy=st=>st===429||st>=500;
   let r;
   try{
-    r=await call(fast);
-    if(r.status===400&&fast)r=await call(false);   /* el modelo no admite el ajuste de pensamiento */
-    if(r.status===404){lsSet(GMODEL,'');model=await pickModel(key);lsSet(GMODEL,model);r=await call(fast);if(r.status===400&&fast)r=await call(false)}
+    const one=async()=>{let x=await call(fast);if(x.status===400&&fast)x=await call(false);return x};   /* 400: el modelo no admite el ajuste de pensamiento */
+    r=await one();
+    if(r.status===404){lsSet(GMODEL,'');lsSet(GMODELS,'');model=await pickModel(key);lsSet(GMODEL,model);r=await one()}
+    if(busy(r.status)){await sleep(1500);r=await one()}
+    /* sigue saturado: prueba con otros modelos de Gemini */
+    if(busy(r.status)){const first=model;for(const alt of (await modelList(key)).filter(n=>n!==first).slice(0,3)){model=alt;r=await one();if(!busy(r.status))break;await sleep(800)}}
   }catch(e){if(e.name==='AbortError')throw new Error('La IA está tardando demasiado. Prueba otra vez en un momento.');throw new Error('No he podido conectar con la IA. Revisa la conexión y prueba otra vez.')}
   finally{clearTimeout(tm)}
   if(!r.ok)throw await gErr(r);
