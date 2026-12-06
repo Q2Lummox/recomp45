@@ -488,7 +488,7 @@ body.kb .tabs,body.kb .timer{visibility:hidden}
 <script type="module" src="fb.js"></script>
 <script>
 /* ================== PARÁMETROS DEL PLAN ================== */
-const APP_VERSION='1.32.0';
+const APP_VERSION='1.32.1';
 const START='2026-11-09';   /* lunes de la semana 1 */
 const BASE={peso:80,cintura:96,grasa:21,tdee:2850,bmr:1700};
 const TARGET={kcal:2400,p:175,c:265,f:70};
@@ -935,6 +935,9 @@ let uid=null,pendingRender=false,unsubs=[],firstLoad={},seeded=false;
 const dirty={},timers={};
 const path=col=>`users/${uid}/${col}`;
 function setStatus(kind,text){const el=$('#status');el.className='status '+kind;el.querySelector('span').textContent=text}
+/* Las medidas de glúteo anteriores al 06-12-2026 estaban mal tomadas: se borran y la del 6 de diciembre es el punto de partida. */
+const GLUTEO_DESDE='2026-12-06';
+function fixGluteo(){for(const [d,v] of Object.entries(S.checkins||{}))if(d<GLUTEO_DESDE&&v&&v.gluteo!=null){const n=clone(v);delete n.gluteo;saveDoc('checkins',d,n)}}
 function saveDoc(col,id,data){
   S[col][id]=data;const k=col+'/'+id;dirty[k]=true;
   clearTimeout(timers[k]);
@@ -949,6 +952,7 @@ function startData(){
       for(const k of Object.keys(dirty)){const [c,id]=k.split('/');if(c===col&&S[col][id])o[id]=S[col][id]}
       const same=state[col]&&JSON.stringify(o)===JSON.stringify(S[col]);   /* tu propia escritura que vuelve, o solo cambia el estado de sincronización */
       S[col]=o;state[col]=snap;
+      if(col==='checkins'&&!snap.fromCache)fixGluteo();
       if(!snap.fromCache)firstLoad[col]=true;
       const all=COLS.map(c=>state[c]).filter(Boolean);
       if(all.length===COLS.length){

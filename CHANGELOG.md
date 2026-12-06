@@ -1,5 +1,8 @@
 # Novedades
 
+## v1.32.1 · 2026-12-06
+- Borradas las medidas de glúteo anteriores al 06-12-2026: la del 6 de diciembre (100 cm) es el nuevo punto de partida
+
 ## v1.32.0 · 2026-11-29
 - Plan: nueva tarjeta «Tu objetivo» con inicio, ahora y objetivo de peso, grasa, masa magra, cintura, resto de medidas y fuerza; barra de progreso, dónde tocaría estar hoy y si avanzas, estás estable o retrocedes
 - Objetivos editables (por defecto los del plan: 75 kg, 17 % de grasa y 90 cm de cintura)
