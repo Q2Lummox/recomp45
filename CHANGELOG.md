@@ -1,5 +1,9 @@
 # Novedades
 
+## v1.33.0 · 2026-12-10
+- Semanas en pausa: botón «⏸ Pausar esta semana» en Hoy y en Plan. Esa semana no cuenta para las 12 semanas (el plan sigue después donde lo dejaste) ni para las medias de entreno, comida y reloj, ni para el informe de la IA
+- Mientras la semana está en pausa, Hoy y Entreno no te piden entrenar y puedes quitar la pausa cuando quieras
+
 ## v1.32.1 · 2026-12-06
 - Borradas las medidas de glúteo anteriores al 06-12-2026: la del 6 de diciembre (100 cm) es el nuevo punto de partida
 

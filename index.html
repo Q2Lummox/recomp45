@@ -189,6 +189,8 @@ a{color:var(--accent)}
 .legend i{width:10px;height:10px;border-radius:2px;background:var(--pc)}
 
 /* fase */
+.pz-card{border-color:#5aa2e655;background:linear-gradient(180deg,#5aa2e612,transparent)}
+.pz-list{display:grid;gap:6px;margin:8px 0}.pz-row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
 .phase{display:grid;gap:3px;border-left:4px solid var(--band);padding:10px 12px;background:linear-gradient(90deg,#f2c23014,transparent);border-radius:0 6px 6px 0}
 .phase b{font-family:var(--f-display);font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase;color:var(--band)}
 
@@ -488,7 +490,7 @@ body.kb .tabs,body.kb .timer{visibility:hidden}
 <script type="module" src="fb.js"></script>
 <script>
 /* ================== PARÁMETROS DEL PLAN ================== */
-const APP_VERSION='1.32.1';
+const APP_VERSION='1.33.0';
 const START='2026-11-09';   /* lunes de la semana 1 */
 const BASE={peso:80,cintura:96,grasa:21,tdee:2850,bmr:1700};
 const TARGET={kcal:2400,p:175,c:265,f:70};
@@ -899,7 +901,17 @@ const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function lsGet(k,def){try{const v=localStorage.getItem(k);return v==null?def:JSON.parse(v)}catch(e){return def}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-function weekOf(s){return Math.max(1,Math.floor(diffDays(START,s)/7)+1)}
+/* semanas en pausa (ajustes/pausas {semanas:{lunes:{motivo,at}}}): no cuentan para el plan ni para las medias,
+   y el plan sigue después donde lo dejaste */
+const calW=s=>Math.floor(diffDays(START,s)/7)+1;
+const monOf=s=>addDays(START,(calW(s)-1)*7);
+function pauseMap(){return(typeof AJ!=='undefined'&&AJ&&AJ.pausas&&AJ.pausas.semanas)||{}}
+function isPaused(s){return s>=START&&!!pauseMap()[monOf(s)]}
+function pausedBefore(s){const c=calW(s);return Object.keys(pauseMap()).filter(m=>m>=START&&calW(m)<c).length}
+function weekOf(s){return Math.max(1,calW(s)-pausedBefore(s))}
+function weekStart(w){const P=pauseMap();let m=START,n=0;for(let i=0;i<400;i++){if(!P[m]){n++;if(n>=w)return m}m=addDays(m,7)}return m}
+function planDay(s){const w=weekOf(s);return(w-1)*7+(isPaused(s)?0:Math.max(0,diffDays(weekStart(w),s)))}
+const planEnd=()=>addDays(weekStart(12),6);
 function phase(w){
   if(w<=3) return {n:'Adaptación',rir:'3',t:'Deja 3 repeticiones en reserva. Técnica limpia y codos tranquilos mientras te adaptas al plan.'};
   if(w<=6) return {n:'Construcción',rir:'2',t:'Deja 2 en reserva: la última serie tiene que costar. Aplica la doble progresión cada sesión.'};
@@ -1314,26 +1326,54 @@ function reviewCard(d){
     ${r.tips.length?`<div class="rv-tips"><span class="flbl">${r.past?'Para mañana':'En qué centrarte'}</span><ol>${r.tips.map(x=>`<li>${esc(x.t)}</li>`).join('')}</ol></div>`:''}
   </section>`;
 }
+function pauseList(){return Object.entries(pauseMap()).filter(([m])=>m>=START).sort(([a],[b])=>a<b?-1:1).map(([m,v])=>({a:m,b:addDays(m,6),motivo:(v&&v.motivo)||''}))}
+function pauseCard(d,ent){
+  const m=monOf(d),x=pauseMap()[m]||{},w=weekOf(d);
+  return `<section class="card pz-card"><div class="eyebrow">⏸ Semana en pausa</div><div class="big-title">${ent?'Sin entreno esta semana':'Toca recuperarse'}</div>
+    <p class="small">Del ${dmy(m)} al ${dmy(addDays(m,6))}${x.motivo?` · <b>${esc(x.motivo)}</b>`:''}.</p>
+    <p class="small muted">Esta semana no cuenta: ni entrenos, ni comida, ni medias del reloj. El plan te espera donde lo dejaste: al volver sigues con la <b>semana ${Math.min(w,12)}</b>${w<=12?` (${phase(w).n})`:''}. Si te pesas o haces la revisión del domingo, eso sí se guarda.</p>
+    <button type="button" class="btn" data-act="pause-off" data-mon="${m}">Quitar la pausa</button></section>`;
+}
+function openPause(d){
+  const m=monOf(d),now=monOf(todayISO()),opts=[now,addDays(now,-7),addDays(now,7)].filter(x=>x>=START&&!pauseMap()[x]);
+  if(!opts.includes(m)&&m>=START&&!pauseMap()[m])opts.unshift(m);
+  if(!opts.length){toast('Esa semana ya está en pausa');return}
+  const lbl=x=>x===now?'Esta semana':x<now?'La semana pasada':'La semana que viene';
+  openSheet('Plan','Pausar una semana',`<div class="card">
+    <div class="field"><label for="pz-w">Semana</label><select id="pz-w">${opts.map(x=>`<option value="${x}" ${x===m?'selected':''}>${lbl(x)} · ${dmy(x)} al ${dmy(addDays(x,6))}</option>`).join('')}</select></div>
+    <div class="field"><label for="pz-m">Motivo (opcional)</label><input type="text" id="pz-m" maxlength="80" placeholder="Ej.: pequeña intervención en la boca"></div>
+    <ul class="small" style="margin:0;padding-left:1.2em;display:grid;gap:4px">
+      <li>No cuenta para las <b>12 semanas</b>: el plan sigue después donde lo dejaste y termina una semana más tarde.</li>
+      <li>No entra en las <b>medias</b>: kilos movidos, comida, pasos, sueño ni en el informe de la IA.</li>
+      <li>En Hoy y Entreno no te pedirá entrenar. El peso y la revisión del domingo sí se guardan si los haces.</li>
+      <li>Puedes quitar la pausa cuando quieras.</li></ul>
+    <div class="row" style="margin-top:10px"><button type="button" class="btn pri" id="pz-ok">⏸ Pausar la semana</button></div></div>`);
+  $('#pz-ok').onclick=()=>{const w=$('#pz-w').value,mot=$('#pz-m').value.trim();
+    const sem={...pauseMap(),[w]:{motivo:mot,at:new Date().toISOString()}};AJ.pausas={semanas:sem};window.FB.db.set(path('ajustes'),'pausas',AJ.pausas);
+    closeSheet();render();toast('Semana en pausa')};
+}
+function pauseOff(m){const sem={...pauseMap()};delete sem[m];AJ.pausas={semanas:sem};window.FB.db.set(path('ajustes'),'pausas',AJ.pausas);render();toast('Pausa quitada')}
 function viewHoy(){
   const d=st.date,day=getDay(d),t=dayTotals(day),w=weekOf(d),ph=phase(w),sk=sessionFor(d),SS=SESS[sk],water=+day.water||0;
   const tog=(key,title,desc)=>`<button type="button" class="toggle" data-act="toggle" data-key="${key}" aria-pressed="${!!day[key]}"><span class="box">${day[key]?'✓':''}</span><span class="grow"><span class="t">${title}</span><br><span class="d">${desc}</span></span></button>`;
   const nextMeal=MEALS.find(m=>!(day.meals&&day.meals[m.id]&&day.meals[m.id].done));
   const sundayDue=d===todayISO()&&parse(d).getDay()===0&&!S.checkins[d];
+  const pz=isPaused(d);
   return `
-  ${reviewCard(d)}
-  <section class="card">
+  ${pz?pauseCard(d):reviewCard(d)}
+  ${pz?'':`<section class="card">
     ${(()=>{const wd=S.workouts[st.date],done=!!(wd&&wd.done),sm=woSummary(wd);
       return `<div class="row between"><div><div class="eyebrow">Entreno de hoy</div><div class="big-title">${SS.n}</div></div>${sk==='descanso'?'':done?`<span class="chip done-chip">✓ Hecho</span>`:`<button type="button" class="btn pri" data-goto="entreno">Empezar</button>`}</div>
       ${done?`<p class="small" style="color:var(--good)"><b>Entreno guardado${wd.doneAt?' a las '+hhmm(wd.doneAt):''}</b> · <span class="num">${sm.n} series · ${fmt(Math.round(sm.vol))} kg movidos</span> <button type="button" class="btn sm" data-goto="entreno" style="margin-left:6px">Ver</button></p>`:''}`})()}
     <p class="small muted">${sk==='descanso'?'Camina, haz la rutina de codos y 10 minutos de movilidad. Recuperar también es entrenar.':`${SS.sub} · ${SS.ex.length} ejercicios · RIR ${ph.rir}`}</p>
-  </section>
+  </section>`}
   <section class="card"><div class="row between"><h2 class="grow">Energía del día</h2><button type="button" class="btn sm" data-goto="comida">Registrar</button></div>
     ${energyBlock(t)}
     ${nextMeal?`<p class="small muted">Siguiente: <b style="color:var(--ink)">${nextMeal.n}</b> · ${esc(nextMeal.opts[(day.meals&&day.meals[nextMeal.id]&&day.meals[nextMeal.id].opt)||'A'].t)}</p>`:`<p class="small" style="color:var(--good)"><b>Todas las comidas del plan registradas.</b></p>`}
   </section>
   <section class="card watch-card">${watchCard(day)}</section>
   ${sundayDue?`<section class="card wz-card due"><div class="row between"><div><div class="eyebrow">Domingo</div><div class="big-title">Hoy toca revisión</div></div><button type="button" class="btn pri" data-act="wizard">Empezar</button></div><p class="small muted">Peso en ayunas, medidas y tres fotos. Unos 5 minutos.</p></section>`:''}
-  <section class="phase"><b>Semana ${Math.min(w,12)} · ${ph.n}</b><span class="small">${ph.t}</span><button type="button" class="btn sm" data-goto="plan" style="justify-self:start;margin-top:4px">Ver las 12 semanas ›</button></section>
+  ${pz?'':`<section class="phase"><b>Semana ${Math.min(w,12)} · ${ph.n}</b><span class="small">${ph.t}</span><div class="row" style="margin-top:4px;flex-wrap:wrap"><button type="button" class="btn sm" data-goto="plan">Ver las 12 semanas ›</button>${d>=START?`<button type="button" class="btn sm" data-act="pause" data-d="${d}">⏸ Pausar esta semana</button>`:''}</div></section>`}
 `;
 }
 
@@ -1751,7 +1791,7 @@ function openMealSwap(d,mid,view){
 function viewComida(){
   const d=st.date,day=getDay(d),t=dayTotals(day),pl=planTotals(day),fixed=!!planOf(d);
   const nMy=Object.keys(myFoods()).length;
-  let html=menuCard()+`<section class="card"><div class="row between"><div><div class="eyebrow">Tus productos</div><h2 style="margin:0">Mis alimentos</h2></div><button type="button" class="btn" data-act="myfoods">${nMy?`Ver (${nMy})`:'＋ Añadir'}</button></div>
+  let html=(isPaused(d)?`<section class="phase"><b>⏸ Semana en pausa</b><span class="small">Lo que apuntes esta semana no cuenta en las medias ni en el informe.</span></section>`:'')+menuCard()+`<section class="card"><div class="row between"><div><div class="eyebrow">Tus productos</div><h2 style="margin:0">Mis alimentos</h2></div><button type="button" class="btn" data-act="myfoods">${nMy?`Ver (${nMy})`:'＋ Añadir'}</button></div>
     <p class="small muted" style="margin:0">Tus marcas con los valores de su etiqueta: haz una foto a la tabla nutricional y se rellena sola.</p></section>`+`<section class="card"><div class="row between"><h2 class="grow">Control del día</h2><span class="chip">${fmt(TARGET.kcal)} kcal</span></div>${energyBlock(t)}
   <p class="small muted">${fixed?'Menú del día fijado':'Plan completo con las opciones elegidas'}: <span class="num">${fmt(pl.k)} kcal · P ${fmt(pl.p)} · C ${fmt(pl.c)} · G ${fmt(pl.f)}</span></p></section>`;
   for(const m of MEALS){
@@ -1845,6 +1885,7 @@ function openSwap(d,origId){
 }
 function viewEntreno(){
   const d=st.date,w=weekOf(d),ph=phase(w),sk=sessionFor(d),SS=SESS[sk],wk=clone(S.workouts[d]||{});
+  if(isPaused(d))return pauseCard(d,true);
   const sel=Object.entries(SESS).map(([k,v])=>`<option value="${k}" ${k===sk?'selected':''}>${v.n}</option>`).join('');
   let html=`<section class="phase"><b>Semana ${Math.min(w,12)} · ${ph.n} · RIR ${ph.rir}</b><span class="small">${ph.t}</span></section>
   <section class="card"><div class="field"><label for="sess">Sesión del ${longDate(d)}</label><select id="sess" data-act="session">${sel}</select></div>
@@ -1933,12 +1974,12 @@ function weeklyStats(){
   const cw=Math.min(weekOf(todayISO()),52),from=Math.max(1,cw-11),out=[];
   for(let w=from;w<=cw;w++)out.push({w,vol:0,sets:0,n:0,k:0,p:0,f:0,cur:w===cw});
   const at=w=>out.find(o=>o.w===w);
-  for(const [k,wo] of Object.entries(S.workouts)){if(k<START)continue;const o=at(weekOf(k));if(!o)continue;const sm=woSummary(wo);o.vol+=sm.vol;o.sets+=sm.n}
-  for(const k of Object.keys(S.days)){if(k<START||k>todayISO())continue;const o=at(weekOf(k));if(!o)continue;const v=getDay(k);if(!hasLog(v))continue;const t=dayTotals(v);o.n++;o.k+=t.k;o.p+=t.p;o.f+=t.f}
+  for(const [k,wo] of Object.entries(S.workouts)){if(k<START||isPaused(k))continue;const o=at(weekOf(k));if(!o)continue;const sm=woSummary(wo);o.vol+=sm.vol;o.sets+=sm.n}
+  for(const k of Object.keys(S.days)){if(k<START||k>todayISO()||isPaused(k))continue;const o=at(weekOf(k));if(!o)continue;const v=getDay(k);if(!hasLog(v))continue;const t=dayTotals(v);o.n++;o.k+=t.k;o.p+=t.p;o.f+=t.f}
   for(const o of out)if(o.n){o.k/=o.n;o.p/=o.n;o.f/=o.n}
   /* reloj: pasos y kcal activas sin contar hoy (el día no ha acabado); sueño sí, porque ya es la noche pasada */
   for(const o of out){o.st=0;o.nst=0;o.ak=0;o.nak=0;o.sl=0;o.nsl=0}
-  for(const [k,v] of Object.entries(S.days)){if(k<START||k>todayISO())continue;const o=at(weekOf(k));if(!o||!v)continue;
+  for(const [k,v] of Object.entries(S.days)){if(k<START||k>todayISO()||isPaused(k))continue;const o=at(weekOf(k));if(!o||!v)continue;
     if(k<todayISO()&&+v.steps>0){o.st+=+v.steps;o.nst++}
     if(k<todayISO()&&v.zepp&&+v.zepp.kcal>0){o.ak+=+v.zepp.kcal;o.nak++}
     if(+v.sleep>0){o.sl+=+v.sleep;o.nsl++}}
@@ -2008,7 +2049,7 @@ function strengthCard(){
   </section>`;
 }
 function weightSeries(){return Object.entries(S.days).filter(([k,v])=>v&&+v.weight>0).map(([k,v])=>({d:k,x:diffDays(START,k),y:+v.weight})).sort((a,b)=>a.x-b.x)}
-function weeklyAvgs(ws){const m={};for(const p of ws){const w=Math.floor(p.x/7)+1;(m[w]=m[w]||[]).push(p.y)}return Object.entries(m).map(([w,a])=>({w:+w,n:a.length,avg:a.reduce((s,v)=>s+v,0)/a.length})).sort((a,b)=>a.w-b.w)}
+function weeklyAvgs(ws){const m={};for(const p of ws){if(p.d&&isPaused(p.d))continue;const w=p.d?weekOf(p.d):Math.floor(p.x/7)+1;(m[w]=m[w]||[]).push(p.y)}return Object.entries(m).map(([w,a])=>({w:+w,n:a.length,avg:a.reduce((s,v)=>s+v,0)/a.length})).sort((a,b)=>a.w-b.w)}
 function waistSeries(){return measureSeries('waist')}
 function advice(ws){
   const wa=weeklyAvgs(ws),cw=weekOf(todayISO()),full=wa.filter(w=>w.w<cw&&w.n>=3);
@@ -2163,12 +2204,12 @@ function progressData(){
   for(const [id,log] of Object.entries(by)){const e=ALL_EX.find(x=>x.id===id);if(!e||!log.length)continue;
     const best=l=>{const kg=Math.max(...l.sets.map(x=>x.kg));const reps=Math.max(...l.sets.filter(x=>x.kg===kg).map(x=>x.r));return{fecha:l.d,kg,reps,series:l.sets.length,total_kg:Math.round(l.sets.reduce((a,x)=>a+x.kg*x.r,0))}};
     fuerza.push({ejercicio:e.n,sesiones:log.length,primera:best(log[0]),ultima:best(log[log.length-1]),codo:!!e.e})}
-  const wk=ws.map(o=>{const a=addDays(START,(o.w-1)*7),b=addDays(a,6),wos=Object.entries(S.workouts||{}).filter(([k])=>k>=a&&k<=b);
+  const wk=ws.map(o=>{const a=weekStart(o.w),b=addDays(a,6),wos=Object.entries(S.workouts||{}).filter(([k])=>k>=a&&k<=b);
     return{semana:o.w,fase:phase(o.w).n,entrenos_con_series:wos.filter(([,w])=>woSummary(w).n).length,entrenos_guardados:wos.filter(([,w])=>w.done).length,series:o.sets,kg_movidos:Math.round(o.vol),
       dias_comida_apuntada:o.n,kcal_media:o.n?Math.round(o.k):null,proteina_media_g:o.n?Math.round(o.p):null,grasa_media_g:o.n?Math.round(o.f):null,
       pasos_media:o.nst?Math.round(o.st):null,kcal_activas_media:o.nak?Math.round(o.ak):null,sueno_media_h:o.nsl?r(o.sl):null,en_curso:!!o.cur}});
   return{hoy:todayISO(),inicio_plan:START,semana_actual:weekOf(todayISO()),objetivos:{cuerpo:goalCfg(),kcal:TARGET.kcal,proteina_g:TARGET.p,hidratos_g:TARGET.c,grasa_g:TARGET.f,reloj:goals()},
-    punto_de_partida_estimado:BASE,revisiones:cks.map(([d,v])=>({fecha:d,...med(v),fotos:Object.keys(v.fotos||{})})),semanas:wk,fuerza};
+    punto_de_partida_estimado:BASE,semanas_en_pausa:pauseList().map(x=>({desde:x.a,hasta:x.b,motivo:x.motivo})),revisiones:cks.map(([d,v])=>({fecha:d,...med(v),fotos:Object.keys(v.fotos||{})})),semanas:wk,fuerza};
 }
 async function analyzeProgress(){
   if(!aiReady())return;
@@ -2228,7 +2269,7 @@ function reportCard(){
 }
 function viewProgreso(){
   const ws=weightSeries(),wa=weeklyAvgs(ws),cw=weekOf(todayISO()),wsr=waistSeries();
-  const thisW=wa.find(w=>w.w===cw),prevW=wa.find(w=>w.w===cw-1),lastWaist=wsr[wsr.length-1],firstWaist=wsr[0],recent=last7();
+  const thisW=wa.find(w=>w.w===cw),prevW=wa.find(w=>w.w===cw-1),lastWaist=wsr[wsr.length-1],firstWaist=wsr[0],recent=last7().filter(k=>!isPaused(k));
   const sleeps=recent.map(k=>S.days[k]&&+S.days[k].sleep).filter(v=>v>0),sleepAvg=sleeps.length?sleeps.reduce((a,b)=>a+b,0)/sleeps.length:null;
   const logged=recent.map(k=>S.days[k]&&getDay(k)).filter(hasLog).map(dayTotals),onTarget=logged.filter(t=>Math.abs(t.k-TARGET.kcal)<=TARGET.kcal*.1).length;
   const pAvg=logged.length?logged.reduce((a,t)=>a+t.p,0)/logged.length:null,delta=(thisW&&prevW)?thisW.avg-prevW.avg:null,totalW=ws.length>1?ws[ws.length-1].y-ws[0].y:null;
@@ -2277,7 +2318,7 @@ function weeksCard(){
   const cw=weekOf(todayISO()),before=todayISO()<START;
   const rows=[];
   for(let w=1;w<=12;w++){
-    const a=addDays(START,(w-1)*7),b=addDays(a,6),ph=phase(w),st=before?'next':w<cw?'done':w===cw?'now':'next';
+    const a=weekStart(w),b=addDays(a,6),ph=phase(w),st=before?'next':w<cw?'done':w===cw&&!isPaused(todayISO())?'now':'next';
     const ck=Object.entries(S.checkins||{}).filter(([k])=>k>=a&&k<=b).map(([,v])=>v).pop();
     const kgw=Object.entries(S.workouts||{}).filter(([k])=>k>=a&&k<=b).reduce((t,[,wo])=>t+woSummary(wo).vol,0);
     rows.push(`<div class="wk ${st}"><div class="wk-n num">${w}</div><div class="wk-b">
@@ -2287,12 +2328,13 @@ function weeksCard(){
       ${st==='now'?'<span class="chip wk-now">Estás aquí</span>':''}</div></div>`);
   }
   return `<section class="card" id="semanas"><div class="eyebrow">Tu plan</div><h2>Las 12 semanas</h2>
-    <p class="small muted">${before?'Empiezas el '+longDate(START)+'.':cw>12?'Has terminado las 12 semanas.':`Vas por la semana ${cw} de 12. Te quedan ${12-cw} después de esta.`}</p>
+    <p class="small muted">${before?'Empiezas el '+longDate(START)+'.':isPaused(todayISO())?`Esta semana está en pausa. Al volver sigues con la semana ${cw} de 12.`:cw>12?'Has terminado las 12 semanas.':`Vas por la semana ${cw} de 12. Te quedan ${12-cw} después de esta.`}</p>
+    ${pauseList().length?`<div class="pz-list">${pauseList().map(x=>`<div class="pz-row"><span>⏸ <b>Pausa</b> del ${dmy(x.a)} al ${dmy(x.b)}${x.motivo?` · ${esc(x.motivo)}`:''}</span><button type="button" class="btn sm" data-act="pause-off" data-mon="${x.a}">Quitar</button></div>`).join('')}<span class="small muted">Las fechas de las semanas ya tienen en cuenta las pausas.</span></div>`:''}
+    ${todayISO()>=START&&!isPaused(todayISO())?`<button type="button" class="btn" data-act="pause" data-d="${todayISO()}">⏸ Pausar una semana</button>`:''}
     <div class="wks">${rows.join('')}</div>
     <p class="small muted">RIR = repeticiones que te quedan en reserva al terminar la serie. Debajo de cada semana pasada verás tu peso y cintura del domingo y los kilos que moviste.</p></section>`;
 }
 /* ===== objetivo: inicio, ahora y meta de cada medida ===== */
-const PLAN_END=addDays(START,84);
 const dmy=s=>s.split('-').reverse().join('-');
 const BODY_GOAL={peso:75,grasa:17,cintura:90};
 const RFM=w=>64-20*175/w;   /* grasa relativa por la cintura (hombre, 175 cm) */
@@ -2349,7 +2391,7 @@ function strengthTrend(){
   return tot.length?{n:tot.length,tot:avgOf(tot)*100,rec:rec.length?avgOf(rec)*100:null}:null;
 }
 function goalCard(){
-  const g=goalCfg(),B=bodyNow(),t=todayISO(),el=Math.max(0,Math.min(84,diffDays(START,t))),pf=el/84;
+  const g=goalCfg(),B=bodyNow(),t=todayISO(),el=Math.max(0,Math.min(84,planDay(t))),pf=el/84;
   const exp=(a,b)=>a+(b-a)*pf,rows=[],sum={good:0,warn:0,bad:0};
   /* peso */
   let wNote='';
@@ -2378,7 +2420,7 @@ function goalCard(){
   rows.push(fzRow);
   const html=rows.map(r=>{const h=goalRow(r),m=h.match(/gl-st (good|warn|bad)/);if(m)sum[m[1]]++;return h}).join('');
   return `<section class="card"><div class="eyebrow">Tu objetivo</div><div class="row between"><h2 style="margin:0">De dónde vienes y a dónde vas</h2></div>
-    <p class="small muted">Plan del ${dmy(START)} al ${dmy(PLAN_END)} · semana ${Math.min(12,weekOf(t))} de 12. La raya blanca de cada barra marca dónde tocaría estar hoy.</p>
+    <p class="small muted">Plan del ${dmy(START)} al ${dmy(planEnd())}${pauseList().length?` (con ${pauseList().length} semana${pauseList().length>1?'s':''} en pausa)`:''} · ${isPaused(t)?'semana en pausa':`semana ${Math.min(12,weekOf(t))} de 12`}. La raya blanca de cada barra marca dónde tocaría estar hoy.</p>
     <div class="gl-sum">${sum.good?`<span class="gl-st good">${sum.good} a buen ritmo</span>`:''}${sum.warn?`<span class="gl-st warn">${sum.warn} estable${sum.warn>1?'s':''}</span>`:''}${sum.bad?`<span class="gl-st bad">${sum.bad} retrocediendo</span>`:''}</div>
     <div style="display:grid;gap:8px">${html}</div>
     <p class="small muted">Si tu báscula da el % de grasa o la masa muscular, apúntalos en la revisión del domingo y se usarán en vez de la estimación.</p>
@@ -2484,7 +2526,7 @@ function viewPlan(){
 function render(){
   if($('#app').hidden)return;
   const d=st.date,w=weekOf(d);
-  $('#sub').textContent=d<START?`Semana de prueba · empieza el ${shortDate(START)} · v${APP_VERSION}`:`Semana ${Math.min(w,12)}/12 · ${phase(w).n} · v${APP_VERSION}`;
+  $('#sub').textContent=d<START?`Semana de prueba · empieza el ${shortDate(START)} · v${APP_VERSION}`:isPaused(d)?`Semana en pausa · v${APP_VERSION}`:`Semana ${Math.min(w,12)}/12 · ${phase(w).n} · v${APP_VERSION}`;
   $('#datelbl').textContent=d===todayISO()?`Hoy · ${longDate(d)}`:longDate(d);
   $('#gotoday').hidden=d===todayISO();
   $('#datenav').hidden=!['hoy','comida','entreno'].includes(st.tab);
@@ -2544,6 +2586,8 @@ $('#view').addEventListener('click',e=>{
   else if(a==='cinta'){const w=clone(S.workouts[d]||{});w.session=w.session||sessionFor(d);w.cinta=!w.cinta;saveDoc('workouts',d,w);render()}
   else if(a==='wizard')openWizard();
   else if(a==='goal-edit')openGoalEdit();
+  else if(a==='pause')openPause(b.dataset.d||st.date);
+  else if(a==='pause-off')pauseOff(b.dataset.mon);
   else if(a==='pview'){photoView=b.dataset.v;render()}
   else if(a==='pfull')openPhoto(b.dataset.id,b.dataset.t);
 });
@@ -2721,6 +2765,8 @@ async function gemini({system,contents,json=false,fast=false,timeout=75000}){
 function coachContext(){
   const t=todayISO(),w=weekOf(t),L=[];
   L.push(`Hoy es ${longDate(t)} ${t}. Semana ${Math.min(w,12)} de 12, fase ${phase(w).n} (RIR ${phase(w).rir}).`);
+  if(isPaused(t)){const x=pauseList().find(p=>p.a===monOf(t));L.push(`ESTA SEMANA ESTÁ EN PAUSA (del ${x.a} al ${x.b}${x.motivo?', motivo: '+x.motivo:''}): no entrena y lo que coma no cuenta para el plan. No le propongas entrenar esta semana; céntrate en recuperarse. Al volver sigue con la semana ${w}.`)}
+  if(pauseList().length)L.push('Semanas en pausa (no cuentan en el plan ni en las medias): '+pauseList().map(x=>`${x.a} a ${x.b}${x.motivo?' ('+x.motivo+')':''}`).join('; ')+'.');
   L.push('Perfil: hombre de 45 años, 175 cm. Inicio: 80 kg, ~21% grasa, cintura 96 cm. Mañanas de técnico de mantenimiento en un hospital (poco esfuerzo) y tardes de albañil en reformas, ahora sin mucho esfuerzo ni sudor; unos 10.000 pasos al día. Epicondilitis en ambos codos (lateral y medial) diagnosticada; ahora le duele la parte externa del codo izquierdo al empujar en vertical y al cargar bolsas. Duerme 5-6 h. Alcohol social solo el fin de semana. Entrena 5 días, siempre a primera hora de la mañana: lo primero que hace (las semanas que tiene a su hijo, después de dejarlo en el colegio; las otras, antes de ir al hospital). Nunca después de la obra.');
   L.push(`Objetivo diario: ${TARGET.kcal} kcal, proteína ${TARGET.p} g, carbohidratos ${TARGET.c} g, grasa ${TARGET.f} g. Gasto estimado ~${BASE.tdee} kcal.`);
   L.push('Rutina (solo ejercicios que hace en su gimnasio): lunes Pecho + Espalda en superseries + 2 de core (viernes: jalón supino en vez de dominadas), martes Piernas (solo 4 ejercicios: hip thrust, prensa, femoral, gemelo), miércoles Hombros + Brazos (solo 6: elevación lateral, posterior, predicador + barra V, martillo + fondos), jueves descanso, viernes Pecho + Espalda + 2 de core, sábado hip thrust, elevación lateral-frontal, extensión de cuádriceps, elevación frontal, bayesian + tras nuca, curl de muñeca en pronación + supinación, domingo descanso. Sesiones de máximo 6-8 ejercicios para que quepan en 1 h con 2 min de descanso; si no le da tiempo, puede partir la sesión en dos o dejar el final sin problema. IMPORTANTE: con varios ejercicios de pierna seguidos suda mucho, se le dispara el pulso y se marea; tolera mucho mejor el tren superior. Tiene pruebas de esfuerzo, electrocardiogramas y estudio cardíaco normales; la tensión le varía un poco. Es muy caluroso y suda con facilidad. Su filosofía: prefiere hacer menos y encontrarse bien que forzarse; nunca le metas presión por no completar la sesión. No le propongas más volumen de pierna seguido; si cuenta mareos, que pare, se siente, beba agua con sales y lo deje por ese día. Cinta opcional 20 min inclinación máxima a 5,5 km/h al final de algunos días.');
@@ -2971,7 +3017,7 @@ async function exportPdf(){
     const cols=[M,32,58,82,108,132,156,180],head=['Sem.','Peso','Cintura','Kcal','Prot.','Sueño','Pasos','Codo'];
     doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(90,90,90);head.forEach((h,i)=>doc.text(h,cols[i],y));y+=5;doc.setFont('helvetica','normal');doc.setTextColor(20,20,20);
     for(let w=1;w<=cw;w++){
-      const days=[...Array(7)].map((_,i)=>addDays(START,(w-1)*7+i)),dd=days.map(k=>S.days[k]&&getDay(k)).filter(Boolean),lg=dd.filter(hasLog).map(dayTotals);
+      const days=[...Array(7)].map((_,i)=>addDays(weekStart(w),i)),dd=days.map(k=>S.days[k]&&getDay(k)).filter(Boolean),lg=dd.filter(hasLog).map(dayTotals);
       const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null,wav=wa.find(x=>x.w===w),ci=days.map(k=>S.checkins[k]).filter(Boolean).pop()||{};
       const sl=avg(dd.map(v=>+v.sleep).filter(v=>v>0)),stp=avg(dd.map(v=>+v.steps).filter(v=>v>0));
       const pains=days.map(k=>S.workouts[k]&&S.workouts[k].pain).filter(v=>v!=null),pn=avg(pains);
